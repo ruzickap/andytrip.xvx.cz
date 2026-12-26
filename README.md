@@ -12,6 +12,67 @@ Cloudflare Workers with D1 and R2 (Workers Free plan).
 
 How the repository was set up and why: [docs/how-this-was-built.md](docs/how-this-was-built.md).
 
+## Local development
+
+Install [mise](https://mise.jdx.dev/), then:
+
+```bash
+mise install
+mise run dev
+```
+
+Open <http://localhost:4321> and complete the setup wizard at
+<http://localhost:4321/_emdash/admin>. Local data (D1, R2, KV) is stored in
+`.cloudflare/state/` - delete it to start over with an empty site.
+
+Other tasks:
+
+```bash
+mise run build # production build (MODE=preview for the preview Worker)
+```
+
+## Directory structure
+
+```text
+.
+├── src/
+│   ├── pages/              # routes, all server-rendered from D1
+│   │   ├── index.astro     # home: featured post + latest posts
+│   │   ├── posts/          # post list (/posts) and post detail (/posts/<slug>)
+│   │   ├── pages/          # static pages (/pages/<slug>)
+│   │   ├── category/       # posts in a category (/category/<slug>)
+│   │   ├── tag/            # posts with a tag (/tag/<slug>)
+│   │   ├── search.astro    # full-text search (/search)
+│   │   ├── rss.xml.ts      # RSS feed (/rss.xml)
+│   │   └── 404.astro       # not found page
+│   ├── layouts/Base.astro  # page frame: header, menus, footer, SEO
+│   ├── components/         # PostCard, Byline, Pagination
+│   ├── styles/             # design tokens, theme and article (prose) CSS
+│   ├── utils/              # date locale, reading time, site title
+│   ├── live.config.ts      # EmDash content loader (boilerplate)
+│   └── worker.ts           # Cloudflare Worker entry point (EmDash)
+├── seed/seed.json          # content model (collections, fields, taxonomies,
+│                           # menus) and sample content for the setup wizard
+├── astro.config.mjs        # Astro + EmDash: D1 database, R2 media, migrations
+├── cloudflare.config.ts    # Workers, D1, R2, domains; production / preview
+├── mise.toml               # tools (Node.js, pnpm) and tasks (dev, build, ...)
+├── package.json            # dependencies (pnpm-lock.yaml)
+├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
+├── emdash-env.d.ts         # generated TypeScript types of the content model
+├── .github/workflows/      # deploy.yml (preview / production) + shared CI
+├── docs/                   # how this repository was built and why
+├── .agents/skills/         # EmDash agent skills from the scaffolder
+├── AGENTS.md               # notes for AI agents working on this repository
+└── .env                    # local EMDASH_ENCRYPTION_KEY (gitignored)
+```
+
+Generated locally and gitignored: `node_modules/`, `.astro/`,
+`.emdash/migrations.json` (migration manifest from the build),
+`.cloudflare/` (`output/` is the build, `state/` the local data).
+
+The site content (posts, pages, media) is not in git - it lives in D1 and R2
+and is edited in the admin.
+
 ## Architecture
 
 Production and preview are two separate Cloudflare Workers built from the
@@ -122,67 +183,6 @@ Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
 - The preview is shared by all pull requests - the last deployed one wins.
 - `mise run dev` runs the same Worker locally with local D1, R2 and KV in
   `.cloudflare/state/` (see [Local development](#local-development)).
-
-## Local development
-
-Install [mise](https://mise.jdx.dev/), then:
-
-```bash
-mise install
-mise run dev
-```
-
-Open <http://localhost:4321> and complete the setup wizard at
-<http://localhost:4321/_emdash/admin>. Local data (D1, R2, KV) is stored in
-`.cloudflare/state/` - delete it to start over with an empty site.
-
-Other tasks:
-
-```bash
-mise run build # production build (MODE=preview for the preview Worker)
-```
-
-## Directory structure
-
-```text
-.
-├── src/
-│   ├── pages/              # routes, all server-rendered from D1
-│   │   ├── index.astro     # home: featured post + latest posts
-│   │   ├── posts/          # post list (/posts) and post detail (/posts/<slug>)
-│   │   ├── pages/          # static pages (/pages/<slug>)
-│   │   ├── category/       # posts in a category (/category/<slug>)
-│   │   ├── tag/            # posts with a tag (/tag/<slug>)
-│   │   ├── search.astro    # full-text search (/search)
-│   │   ├── rss.xml.ts      # RSS feed (/rss.xml)
-│   │   └── 404.astro       # not found page
-│   ├── layouts/Base.astro  # page frame: header, menus, footer, SEO
-│   ├── components/         # PostCard, Byline, Pagination
-│   ├── styles/             # design tokens, theme and article (prose) CSS
-│   ├── utils/              # date locale, reading time, site title
-│   ├── live.config.ts      # EmDash content loader (boilerplate)
-│   └── worker.ts           # Cloudflare Worker entry point (EmDash)
-├── seed/seed.json          # content model (collections, fields, taxonomies,
-│                           # menus) and sample content for the setup wizard
-├── astro.config.mjs        # Astro + EmDash: D1 database, R2 media, migrations
-├── cloudflare.config.ts    # Workers, D1, R2, domains; production / preview
-├── mise.toml               # tools (Node.js, pnpm) and tasks (dev, build, ...)
-├── package.json            # dependencies (pnpm-lock.yaml)
-├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
-├── emdash-env.d.ts         # generated TypeScript types of the content model
-├── .github/workflows/      # deploy.yml (preview / production) + shared CI
-├── docs/                   # how this repository was built and why
-├── .agents/skills/         # EmDash agent skills from the scaffolder
-├── AGENTS.md               # notes for AI agents working on this repository
-└── .env                    # local EMDASH_ENCRYPTION_KEY (gitignored)
-```
-
-Generated locally and gitignored: `node_modules/`, `.astro/`,
-`.emdash/migrations.json` (migration manifest from the build),
-`.cloudflare/` (`output/` is the build, `state/` the local data).
-
-The site content (posts, pages, media) is not in git - it lives in D1 and R2
-and is edited in the admin.
 
 ## First deployment
 
