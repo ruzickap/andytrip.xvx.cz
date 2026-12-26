@@ -29,20 +29,14 @@ Almost every non-app file is copied here by multi-gitter from
 
 ## Linting
 
-- CI lint = MegaLinter **`documentation` flavor**, run on every push to a
-  non-`main` branch (skipped for `chore/renovate/*` and
+- CI lint = MegaLinter **full image** (`oxsecurity/megalinter`, set by
+  `megalinter_flavor all` in the multi-gitter run script case), run on every
+  push to a non-`main` branch (skipped for `chore/renovate/*` and
   `release-please--*`). Run the same locally:
 
   ```bash
-  npx mega-linter-runner --flavor documentation
+  npx mega-linter-runner
   ```
-
-- **Gotcha:** the `documentation` flavor has no JavaScript/TypeScript linters,
-  and `.mega-linter.yml` sets `FAIL_IF_MISSING_LINTER_IN_FLAVOR: true`.
-  Expect CI to fail once EmDash/TS code lands, until the flavor is switched
-  (e.g. `megalinter_flavor javascript` or `all`) in the multi-gitter run
-  script case above. Editing `mega-linter.yml` here is reverted by the next
-  sync.
 
 - JS/TS formatting is Prettier (`*_DEFAULT_STYLE: prettier`), not `standard`.
 
