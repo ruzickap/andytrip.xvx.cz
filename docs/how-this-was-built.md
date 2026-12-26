@@ -108,9 +108,7 @@ npx create-emdash@latest andytrip --template cloudflare:blog --pm pnpm \
   --no-install --no-sandboxed-plugins --yes
 ```
 
-- `--pm pnpm` - pnpm, not Bun: the Cloudflare CLI `cf` cannot load
-  `cloudflare.config.ts` on Bun, and pnpm brings supply-chain hardening
-  (`pnpm-workspace.yaml`).
+- `--pm pnpm` - pnpm brings supply-chain hardening (`pnpm-workspace.yaml`).
 - `--no-sandboxed-plugins` - sandboxed plugins need Worker Loader, which is
   only on the Workers Paid plan.
 
