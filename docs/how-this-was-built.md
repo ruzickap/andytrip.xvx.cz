@@ -211,8 +211,11 @@ is not ours. `.mega-linter.yml` was adjusted only for this repository:
   files (`pnpm-lock.yaml`, `emdash-env.d.ts`)
 - disable `jscpd` (copy-paste detector) and `stylelint`: the template
   repeats markup on purpose and uses its own CSS style
-- the shared MegaLinter workflow skips `.agents/**` when it checks shell
-  examples in Markdown (change in `my-git-projects` for all repositories)
+
+The shared workflow also checks shell examples from every changed Markdown
+file, before MegaLinter and outside its exclusions. It fails on the
+`.agents/` docs only in a pull request that changes them (the initial
+import and skill updates) - that is accepted, no exception is added.
 
 The link checker (lychee) fails until the first production deploy, because
 `https://andytrip.xvx.cz` does not exist before it.
