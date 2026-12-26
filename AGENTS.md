@@ -56,10 +56,14 @@
 
 Almost every non-app file is copied here by multi-gitter from
 `ruzickap/my-git-projects` (`gh-repo-defaults/my-defaults/`):
-`.mega-linter.yml`, `.rumdl.toml`, `.checkov.yml`, `lychee.toml`,
-`SECURITY.md`, `.github/**` (workflows, `actionlint.yaml`,
-`CODEOWNERS`, issue templates).
+`.rumdl.toml`, `.checkov.yml`, `lychee.toml`, `SECURITY.md`, `.github/**`
+(workflows except `deploy.yml`, `actionlint.yaml`, `CODEOWNERS`, issue
+templates).
 
+- Exception: `.mega-linter.yml` is repo-specific (kept by `checkout_files`
+  in the `ruzickap/andytrip.xvx.cz)` case of the run script). It skips
+  `.agents/` and generated files (`pnpm-lock.yaml`, `emdash-env.d.ts`) and
+  disables `jscpd` and `stylelint` for the EmDash template style.
 - Local edits to these files are **overwritten** on the next sync run.
 - To change one for all repos: edit it in `gh-repo-defaults/my-defaults/`.
 - To keep a repo-specific version: add a
@@ -82,6 +86,11 @@ Almost every non-app file is copied here by multi-gitter from
   ```
 
 - JS/TS formatting is Prettier (`*_DEFAULT_STYLE: prettier`), not `standard`.
+  `.prettierrc.json` (tabs, width 100) matches the EmDash template.
+
+- `pnpm-workspace.yaml` `overrides` force fixed versions of vulnerable
+  transitive dependencies (`css-what`, `domutils`, `parse5`) - remove them
+  once upstream (`svgo`, `emdash`) depends on the fixed versions.
 
 - Markdown uses `rumdl` (`rumdl check .`, `rumdl fmt .`). Tables must use the
   `aligned-no-space` style (MD060); line length is not checked in code
