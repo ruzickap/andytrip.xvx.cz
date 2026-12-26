@@ -10,6 +10,8 @@ Cloudflare Workers with D1 and R2 (Workers Free plan).
   their preview deploy fails on the newer database migrations)
 - Admin: `/_emdash/admin` on each of them
 
+How the repository was set up and why: [docs/how-this-was-built.md](docs/how-this-was-built.md).
+
 ## Local development
 
 Install [mise](https://mise.jdx.dev/), then:
@@ -58,6 +60,7 @@ mise run build # production build (MODE=preview for the preview Worker)
 ├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
 ├── emdash-env.d.ts         # generated TypeScript types of the content model
 ├── .github/workflows/      # deploy.yml (preview / production) + shared CI
+├── docs/                   # how this repository was built and why
 ├── .agents/skills/         # EmDash agent skills from the scaffolder
 ├── AGENTS.md               # notes for AI agents working on this repository
 └── .env                    # local EMDASH_ENCRYPTION_KEY (gitignored)
