@@ -1,0 +1,51 @@
+---
+# Build and deploy the EmDash Worker with mise (mise.toml tasks):
+# - pull request: preview Worker on workers.dev, shared by all pull requests
+# - push to main: production on https://andytrip.xvx.cz
+name: deploy
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  deploy:
+    # Fork pull requests get no secrets; manual runs deploy production from main only
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment:
+      name: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      url: ${{ github.event_name == 'pull_request' && 'https://andytrip-xvx-cz-preview.mylabs.workers.dev' || 'https://andytrip.xvx.cz' }}
+    concurrency:
+      group: deploy-${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      cancel-in-progress: false
+    env:
+      MODE: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools from mise.toml
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: Build
+        run: mise run build
+
+      # The Cloudflare token is passed only to this step, not to install or build
+      - name: Deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: mise run deploy

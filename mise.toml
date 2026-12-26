@@ -1,0 +1,26 @@
+[tools]
+node = "24.24.0"
+# Keep in sync with "packageManager" in package.json
+pnpm = "11.9.0"
+
+[tasks.install]
+description = "Install dependencies from pnpm-lock.yaml"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the site locally with hot reload on http://localhost:4321 (local D1/R2)"
+depends = ["install"]
+run = "pnpm exec astro dev"
+
+[tasks.build]
+description = "Build the Worker (MODE=preview builds the preview Worker)"
+depends = ["install"]
+run = "pnpm exec astro build --mode ${MODE:-production}"
+
+[tasks.preview]
+description = "Serve the last build locally in workerd, as on Cloudflare"
+run = "pnpm exec astro preview"
+
+[tasks.deploy]
+description = "Deploy the last build to Cloudflare (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
+run = "pnpm exec cf deploy --prebuilt --mode ${MODE:-production}"

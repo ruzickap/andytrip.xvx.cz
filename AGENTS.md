@@ -2,12 +2,55 @@
 
 ## Current State
 
-- Intended stack (per `README.md`): [EmDash](https://github.com/emdash-cms/emdash)
-  CMS on Cloudflare Workers for the site `andytrip.xvx.cz`.
-- **No application code exists yet**: no `package.json`, `wrangler` config,
-  build, or tests. Don't invent `npm`/`wrangler` commands. When you scaffold
-  the app, add its real dev/build/test/deploy commands to this file.
-- Everything else in the repo is shared tooling (lint, release, CI).
+- [EmDash](https://github.com/emdash-cms/emdash) CMS (Astro, `cloudflare:blog`
+  template) on Cloudflare Workers with D1 (database) and R2 (media), Workers
+  Free plan. Content lives in D1/R2, not in git.
+
+- Tools come from `mise.toml` (Node.js, pnpm). Use the mise tasks, locally and
+  in CI:
+
+  ```bash
+  mise run dev     # local site with hot reload, local D1/R2 (.wrangler/)
+  mise run build   # build production; MODE=preview builds the preview
+  mise run preview # serve the last build locally in workerd
+  mise run deploy  # deploy the last build (needs Cloudflare credentials)
+  ```
+
+- Local admin: `http://localhost:4321/_emdash/admin`. `.env` holds
+  `EMDASH_ENCRYPTION_KEY` and is gitignored - never commit it.
+
+- `.github/workflows/deploy.yml` is repo-specific (not synced): pull requests
+  deploy the shared preview Worker `andytrip-xvx-cz-preview` to
+  `https://andytrip-xvx-cz-preview.mylabs.workers.dev`, push to `main`
+  deploys production `andytrip-xvx-cz` to `https://andytrip.xvx.cz`. The
+  token is passed only to the deploy step.
+
+- `cloudflare.config.ts` switches Worker, D1, R2 and `EMDASH_SITE_URL` by
+  `--mode preview`. Do not add `LOADER` (Worker Loader) or `sandboxRunner`:
+  they need the Workers Paid plan. `EMDASH_SITE_URL` is omitted in
+  `development` mode, otherwise local passkeys would bind to the prod domain.
+
+- Keep `pnpm` in `mise.toml` and `packageManager` in `package.json` in sync.
+  `pnpm-workspace.yaml` is supply-chain hardening (build scripts allowlist,
+  24 h release age) - don't loosen it.
+
+- Don't use Bun: the `cf` CLI cannot load `cloudflare.config.ts` on Bun.
+
+## EmDash Rules
+
+- All content pages must be server-rendered (`output: "server"`). No
+  `getStaticPaths()` for CMS content.
+- Image fields are objects (`{ src, alt }`), not strings. Use
+  `<Image image={...} />` from `"emdash/ui"`.
+- `entry.id` is the slug (for URLs). `entry.data.id` is the database ULID
+  (for API calls like `getEntryTerms`).
+- Taxonomy names in queries must match the seed's `"name"` field exactly
+  (e.g., `"category"` not `"categories"`).
+- `src/live.config.ts` is boilerplate - don't modify it. `emdash-env.d.ts`
+  is generated (`npx emdash types`).
+- Agent skills for EmDash are in `.agents/skills/` (`building-emdash-site`,
+  `creating-plugins`, `emdash-cli`). Docs MCP:
+  `https://docs.emdashcms.com/mcp`.
 
 ## Shared Files Are Synced - Edit Them Upstream
 
