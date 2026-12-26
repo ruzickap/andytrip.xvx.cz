@@ -5,7 +5,9 @@ Cloudflare Workers with D1 and R2 (Workers Free plan).
 
 - Production: <https://andytrip.xvx.cz> (deployed on push to `main`)
 - Preview: <https://andytrip-xvx-cz-preview.mylabs.workers.dev> (deployed
-  from every pull request, shared by all pull requests)
+  from every pull request, shared by all pull requests - after an EmDash
+  upgrade is merged, rebase other open pull requests onto `main`, otherwise
+  their preview deploy fails on the newer database migrations)
 - Admin: `/_emdash/admin` on each of them
 
 ## Local development
@@ -23,8 +25,7 @@ Open <http://localhost:4321> and complete the setup wizard at
 Other tasks:
 
 ```bash
-mise run build   # production build (MODE=preview for the preview Worker)
-mise run preview # serve the last build locally in workerd
+mise run build # production build (MODE=preview for the preview Worker)
 ```
 
 ## First deployment

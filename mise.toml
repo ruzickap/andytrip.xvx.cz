@@ -17,10 +17,6 @@ description = "Build the Worker (MODE=preview builds the preview Worker)"
 depends = ["install"]
 run = "pnpm exec astro build --mode ${MODE:-production}"
 
-[tasks.preview]
-description = "Serve the last build locally in workerd, as on Cloudflare"
-run = "pnpm exec astro preview"
-
 [tasks.deploy]
 description = "Deploy the last build to Cloudflare, then migrate D1 (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
 run = "pnpm exec cf deploy --prebuilt --mode ${MODE:-production}"

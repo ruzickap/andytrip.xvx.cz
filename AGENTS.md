@@ -10,10 +10,9 @@
   in CI:
 
   ```bash
-  mise run dev     # local site with hot reload, local D1/R2 (.wrangler/)
-  mise run build   # build production; MODE=preview builds the preview
-  mise run preview # serve the last build locally in workerd
-  mise run deploy  # deploy the last build (needs Cloudflare credentials)
+  mise run dev    # local site with hot reload, local D1/R2 (.wrangler/)
+  mise run build  # build production; MODE=preview builds the preview
+  mise run deploy # deploy the last build (needs Cloudflare credentials)
   ```
 
 - Local admin: `http://localhost:4321/_emdash/admin`. `.env` holds
@@ -24,6 +23,11 @@
   `https://andytrip-xvx-cz-preview.mylabs.workers.dev`, push to `main`
   deploys production `andytrip-xvx-cz` to `https://andytrip.xvx.cz`. The
   token is passed only to the deploy step.
+
+- The preview D1 is shared by all pull requests and each preview deploy
+  migrates it. After a PR with an EmDash upgrade is merged, rebase other
+  open PRs onto `main`: older EmDash refuses to migrate a database that has
+  newer migrations, so their `deploy` check fails.
 
 - `cloudflare.config.ts` switches Worker, D1, R2 and `EMDASH_SITE_URL` by
   `--mode preview`. Do not add `LOADER` (Worker Loader) or `sandboxRunner`:
