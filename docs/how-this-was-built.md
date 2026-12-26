@@ -78,9 +78,6 @@ Done in `ruzickap/my-git-projects`, module `opentofu/cloudflare-github`
   - zone `xvx.cz` only: Workers Routes (write), Zone (read)
   - no DNS Write: a Workers Custom Domain creates its own DNS record, and a
     leaked token with DNS Write could change any `xvx.cz` record (e.g. MX)
-- A bug fix in the shared secrets code: `try()` returned an unknown value
-  for a token that did not exist yet, so `tofu plan` failed. `lookup()`
-  keeps the map keys known.
 
 Nothing about the site itself (Worker, D1, R2, domain) is in OpenTofu - the
 deploy creates those.
@@ -99,8 +96,6 @@ Changes made in `my-git-projects` for this repository:
   `documentation` image has no JavaScript/TypeScript linters.
 - `.mega-linter.yml` is kept repo-specific (`checkout_files`, pull request
   ruzickap/my-git-projects#518) - see [Step 6](#step-6---linting).
-- Shared fix for all repositories: `commit-check` re-runs when a pull
-  request title is edited.
 
 ## Step 3 - scaffolding the EmDash site
 
@@ -218,7 +213,6 @@ is not ours. `.mega-linter.yml` was adjusted only for this repository:
   files (`pnpm-lock.yaml`, `emdash-env.d.ts`)
 - disable `jscpd` (copy-paste detector) and `stylelint`: the template
   repeats markup on purpose and uses its own CSS style
-- devskim ignores `pnpm-lock.yaml` (MD5 in package hashes is not our code)
 - the shared MegaLinter workflow skips `.agents/**` when it checks shell
   examples in Markdown (change in `my-git-projects` for all repositories)
 
