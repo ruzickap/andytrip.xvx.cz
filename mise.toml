@@ -22,5 +22,19 @@ description = "Serve the last build locally in workerd, as on Cloudflare"
 run = "pnpm exec astro preview"
 
 [tasks.deploy]
-description = "Deploy the last build to Cloudflare (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
+description = "Deploy the last build to Cloudflare, then migrate D1 (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
 run = "pnpm exec cf deploy --prebuilt --mode ${MODE:-production}"
+# After the deploy: the first deploy provisions the D1 database
+depends_post = ["migrate"]
+
+[tasks.migrate]
+description = "Apply EmDash core migrations to the remote D1 of MODE (needs a build and Cloudflare credentials)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# Must match the D1 name in cloudflare.config.ts (`--cloudflare-config` needs a D1 UUID there)
+D1="andytrip-xvx-cz"
+[[ "${MODE:-production}" == "preview" ]] && D1+="-preview"
+STATUS=$(pnpm exec emdash migrate --status --json --d1 "${D1}")
+pnpm exec emdash migrate --d1 "${D1}" --expected-target-fingerprint "$(jq -r .target.fingerprint <<< "${STATUS}")"
+'''
