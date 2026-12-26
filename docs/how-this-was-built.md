@@ -7,19 +7,54 @@ wants to understand the repository, not only use it (for daily use see
 
 ## The big picture
 
-```text
-my-git-projects (OpenTofu)        andytrip.xvx.cz (this repository)
---------------------------        ---------------------------------
-GitHub repository + secrets  -->  .github/workflows/deploy.yml
-Cloudflare API token         -->    pull request -> preview Worker
-                                    push to main -> production Worker
-multi-gitter defaults        -->  linters, CI, SECURITY.md, ...
+```mermaid
+flowchart LR
+  subgraph mgp["my-git-projects"]
+    tofu["OpenTofu<br/>opentofu/cloudflare-github"]
+    mg["multi-gitter<br/>gh-repo-defaults"]
+  end
 
-Cloudflare account (Workers Free plan)
-  andytrip-xvx-cz          Worker  -> https://andytrip.xvx.cz
-    D1 andytrip-xvx-cz, R2 andytrip-xvx-cz-media
-  andytrip-xvx-cz-preview  Worker  -> https://andytrip-xvx-cz-preview.mylabs.workers.dev
-    D1 andytrip-xvx-cz-preview, R2 andytrip-xvx-cz-preview-media
+  subgraph repo["andytrip.xvx.cz (this repository)"]
+    code["EmDash site<br/>src/, seed/, cloudflare.config.ts"]
+    shared["linters, CI, SECURITY.md"]
+    deploy["deploy.yml<br/>mise run build / deploy"]
+  end
+
+  local["laptop<br/>mise run dev<br/>localhost:4321"]
+
+  subgraph cf["Cloudflare account (Workers Free plan)"]
+    prod["Worker andytrip-xvx-cz<br/>andytrip.xvx.cz"]
+    prodData[("D1 andytrip-xvx-cz<br/>R2 andytrip-xvx-cz-media")]
+    prev["Worker andytrip-xvx-cz-preview<br/>andytrip-xvx-cz-preview.mylabs.workers.dev"]
+    prevData[("D1 andytrip-xvx-cz-preview<br/>R2 andytrip-xvx-cz-preview-media")]
+  end
+
+  tofu -- "repository, secrets,<br/>Cloudflare API token" --> repo
+  mg -- "copies shared files" --> shared
+  code --> local
+  code --> deploy
+  deploy -- "pull request" --> prev
+  deploy -- "push to main" --> prod
+  prod --- prodData
+  prev --- prevData
+
+  classDef infra fill:#5c4ee5,stroke:#3b2fb0,color:#fff
+  classDef site fill:#1f6feb,stroke:#0b4aa8,color:#fff
+  classDef dev fill:#2da44e,stroke:#1a7f37,color:#fff
+  classDef prodWorker fill:#f38020,stroke:#c2410c,color:#fff
+  classDef prevWorker fill:#fbad41,stroke:#c2410c,color:#000
+  classDef data fill:#fde68a,stroke:#b45309,color:#000
+
+  class tofu,mg infra
+  class code,shared,deploy site
+  class local dev
+  class prod prodWorker
+  class prev prevWorker
+  class prodData,prevData data
+
+  style mgp fill:#ede9fe,stroke:#5c4ee5,color:#000
+  style repo fill:#dbeafe,stroke:#1f6feb,color:#000
+  style cf fill:#ffedd5,stroke:#f38020,color:#000
 ```
 
 - **[EmDash](https://emdashcms.com/)** is the CMS (content management
