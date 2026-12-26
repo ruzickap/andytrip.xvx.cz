@@ -33,3 +33,16 @@ mise run build # production build (MODE=preview for the preview Worker)
 The first visitor to finish the setup wizard becomes the administrator.
 Open `/_emdash/admin` right after the first production deploy (and after
 the first preview deploy) and finish the setup.
+
+Set `EMDASH_ENCRYPTION_KEY` once per Worker - EmDash encrypts plugin
+secrets (e.g. SMTP password) with it. Keep the production value in
+KeePassXC: without it the stored plugin secrets can't be decrypted. The
+preview Worker uses the key from the local `.env`. With
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set:
+
+```bash
+# New production key - save it to KeePassXC first
+openssl rand -base64 32
+pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY
+pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY --mode preview
+```
