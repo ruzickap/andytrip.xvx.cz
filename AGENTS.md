@@ -10,7 +10,7 @@
   in CI:
 
   ```bash
-  mise run dev    # local site with hot reload, local D1/R2 (.wrangler/)
+  mise run dev    # local site with hot reload, local D1/R2 (.cloudflare/state/)
   mise run build  # build production; MODE=preview builds the preview
   mise run deploy # deploy the last build (needs Cloudflare credentials)
   ```
