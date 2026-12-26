@@ -12,6 +12,78 @@ Cloudflare Workers with D1 and R2 (Workers Free plan).
 
 How the repository was set up and why: [docs/how-this-was-built.md](docs/how-this-was-built.md).
 
+## Architecture
+
+Production and preview are two separate Cloudflare Workers built from the
+same code. Each has its own database (D1), media storage (R2) and admin, so
+testing on the preview never touches the production content.
+
+```mermaid
+flowchart TB
+  visitor(["Visitor"])
+  editor(["Editor"])
+
+  subgraph gh["GitHub Actions - deploy.yml (mise)"]
+    prMerge["push to main<br/>mise run build + deploy"]
+    prOpen["pull request<br/>MODE=preview mise run build + deploy"]
+  end
+
+  subgraph prod["Production - https://andytrip.xvx.cz"]
+    prodW["Worker andytrip-xvx-cz<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
+    prodD1[("D1 andytrip-xvx-cz<br/>posts, pages, users, settings")]
+    prodR2[("R2 andytrip-xvx-cz-media<br/>photos, uploads")]
+    prodKV[("KV SESSION<br/>login sessions")]
+    prodDO["Durable Object EmDashRoom<br/>co-editing"]
+    prodCron["Cron * * * * *<br/>scheduled publishing"]
+  end
+
+  subgraph prev["Preview - https://andytrip-xvx-cz-preview.mylabs.workers.dev"]
+    prevW["Worker andytrip-xvx-cz-preview<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
+    prevD1[("D1 andytrip-xvx-cz-preview")]
+    prevR2[("R2 andytrip-xvx-cz-preview-media")]
+    prevKV[("KV SESSION")]
+    prevDO["Durable Object EmDashRoom"]
+    prevCron["Cron * * * * *"]
+  end
+
+  visitor -- "HTTPS, custom domain" --> prodW
+  editor -- "admin" --> prodW
+  editor -- "test a pull request" --> prevW
+
+  prMerge -- "cf deploy + emdash migrate" --> prodW
+  prOpen -- "cf deploy + emdash migrate" --> prevW
+
+  prodW --- prodD1 & prodR2 & prodKV & prodDO
+  prodCron --> prodW
+  prevW --- prevD1 & prevR2 & prevKV & prevDO
+  prevCron --> prevW
+
+  classDef user fill:#2da44e,stroke:#1a7f37,color:#fff
+  classDef ci fill:#1f6feb,stroke:#0b4aa8,color:#fff
+  classDef prodWorker fill:#f38020,stroke:#c2410c,color:#fff
+  classDef prevWorker fill:#fbad41,stroke:#c2410c,color:#000
+  classDef data fill:#fde68a,stroke:#b45309,color:#000
+  classDef extra fill:#e5e7eb,stroke:#6b7280,color:#000
+
+  class visitor,editor user
+  class prMerge,prOpen ci
+  class prodW prodWorker
+  class prevW prevWorker
+  class prodD1,prodR2,prodKV,prevD1,prevR2,prevKV data
+  class prodDO,prodCron,prevDO,prevCron extra
+
+  style gh fill:#dbeafe,stroke:#1f6feb,color:#000
+  style prod fill:#ffedd5,stroke:#f38020,color:#000
+  style prev fill:#fef3c7,stroke:#fbad41,color:#000
+```
+
+- Deploys run only from GitHub Actions: a pull request updates the preview,
+  a merge to `main` updates production. Database migrations run right after
+  each deploy (`mise run migrate`).
+- The preview is shared by all pull requests - the last deployed one wins.
+- `mise run dev` runs the same Worker locally with local D1, R2 and KV in
+  `.cloudflare/state/` (see [Local development](#local-development)).
+
 ## Local development
 
 Install [mise](https://mise.jdx.dev/), then:
