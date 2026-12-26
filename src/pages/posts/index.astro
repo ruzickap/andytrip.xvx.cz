@@ -9,6 +9,7 @@ import Pagination from "../../components/Pagination.astro";
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
 const {
 	entries: posts,
+	error,
 	cacheHint,
 	nextCursor,
 } = await getEmDashCollection("posts", {
@@ -16,6 +17,7 @@ const {
 	limit: 20,
 	cursor,
 });
+if (error) throw error;
 
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
