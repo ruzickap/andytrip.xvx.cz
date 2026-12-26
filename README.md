@@ -19,6 +19,7 @@ same code. Each has its own database (D1), media storage (R2) and admin, so
 testing on the preview never touches the production content.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
   visitor(["Visitor"])
   editor(["Editor"])
