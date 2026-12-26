@@ -57,6 +57,17 @@ flowchart TB
   style prod fill:#ffedd5,stroke:#f38020,color:#000
 ```
 
+Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
+
+| Object                                          | Link                                                                                                          |
+|-------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| Worker `andytrip-xvx-cz` (logs, settings, cron) | [andytrip-xvx-cz](https://dash.cloudflare.com/?to=/:account/workers/services/view/andytrip-xvx-cz/production) |
+| D1 `andytrip-xvx-cz`                            | [D1 databases](https://dash.cloudflare.com/?to=/:account/workers/d1)                                          |
+| R2 `andytrip-xvx-cz-media`                      | [andytrip-xvx-cz-media](https://dash.cloudflare.com/?to=/:account/r2/default/buckets/andytrip-xvx-cz-media)   |
+| KV `SESSION`                                    | [KV namespaces](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)                              |
+| Durable Object `EmDashRoom`                     | [Durable Objects](https://dash.cloudflare.com/?to=/:account/workers/durable-objects)                          |
+| GitHub Actions `deploy.yml`                     | [deploy runs](https://github.com/ruzickap/andytrip.xvx.cz/actions/workflows/deploy.yml)                       |
+
 ### Preview - <https://andytrip-xvx-cz-preview.mylabs.workers.dev>
 
 ```mermaid
@@ -93,6 +104,17 @@ flowchart TB
 
   style prev fill:#fef3c7,stroke:#fbad41,color:#000
 ```
+
+Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
+
+| Object                                                  | Link                                                                                                                          |
+|---------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| Worker `andytrip-xvx-cz-preview` (logs, settings, cron) | [andytrip-xvx-cz-preview](https://dash.cloudflare.com/?to=/:account/workers/services/view/andytrip-xvx-cz-preview/production) |
+| D1 `andytrip-xvx-cz-preview`                            | [D1 databases](https://dash.cloudflare.com/?to=/:account/workers/d1)                                                          |
+| R2 `andytrip-xvx-cz-preview-media`                      | [andytrip-xvx-cz-preview-media](https://dash.cloudflare.com/?to=/:account/r2/default/buckets/andytrip-xvx-cz-preview-media)   |
+| KV `SESSION`                                            | [KV namespaces](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)                                              |
+| Durable Object `EmDashRoom`                             | [Durable Objects](https://dash.cloudflare.com/?to=/:account/workers/durable-objects)                                          |
+| GitHub Actions `deploy.yml`                             | [deploy runs](https://github.com/ruzickap/andytrip.xvx.cz/actions/workflows/deploy.yml)                                       |
 
 - Deploys run only from GitHub Actions: a pull request updates the preview,
   a merge to `main` updates production. Database migrations run right after
