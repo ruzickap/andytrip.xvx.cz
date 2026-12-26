@@ -18,63 +18,79 @@ Production and preview are two separate Cloudflare Workers built from the
 same code. Each has its own database (D1), media storage (R2) and admin, so
 testing on the preview never touches the production content.
 
+### Production - <https://andytrip.xvx.cz>
+
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
   visitor(["Visitor"])
   editor(["Editor"])
+  ci["GitHub Actions - deploy.yml<br/>push to main: mise run build + deploy"]
 
-  subgraph gh["GitHub Actions - deploy.yml (mise)"]
-    prMerge["push to main<br/>mise run build + deploy"]
-    prOpen["pull request<br/>MODE=preview mise run build + deploy"]
+  subgraph prod["Cloudflare - https://andytrip.xvx.cz"]
+    worker["Worker andytrip-xvx-cz<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
+    d1[("D1 andytrip-xvx-cz<br/>posts, pages, users, settings")]
+    r2[("R2 andytrip-xvx-cz-media<br/>photos, uploads")]
+    kv[("KV SESSION<br/>login sessions")]
+    room["Durable Object EmDashRoom<br/>co-editing"]
+    cron["Cron * * * * *<br/>scheduled publishing"]
   end
 
-  subgraph prod["Production - https://andytrip.xvx.cz"]
-    prodW["Worker andytrip-xvx-cz<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
-    prodD1[("D1 andytrip-xvx-cz<br/>posts, pages, users, settings")]
-    prodR2[("R2 andytrip-xvx-cz-media<br/>photos, uploads")]
-    prodKV[("KV SESSION<br/>login sessions")]
-    prodDO["Durable Object EmDashRoom<br/>co-editing"]
-    prodCron["Cron * * * * *<br/>scheduled publishing"]
-  end
-
-  subgraph prev["Preview - https://andytrip-xvx-cz-preview.mylabs.workers.dev"]
-    prevW["Worker andytrip-xvx-cz-preview<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
-    prevD1[("D1 andytrip-xvx-cz-preview")]
-    prevR2[("R2 andytrip-xvx-cz-preview-media")]
-    prevKV[("KV SESSION")]
-    prevDO["Durable Object EmDashRoom"]
-    prevCron["Cron * * * * *"]
-  end
-
-  visitor -- "HTTPS, custom domain" --> prodW
-  editor -- "admin" --> prodW
-  editor -- "test a pull request" --> prevW
-
-  prMerge -- "cf deploy + emdash migrate" --> prodW
-  prOpen -- "cf deploy + emdash migrate" --> prevW
-
-  prodW --- prodD1 & prodR2 & prodKV & prodDO
-  prodCron --> prodW
-  prevW --- prevD1 & prevR2 & prevKV & prevDO
-  prevCron --> prevW
+  visitor -- "HTTPS, custom domain" --> worker
+  editor -- "admin" --> worker
+  ci -- "cf deploy + emdash migrate" --> worker
+  cron --> worker
+  worker --- d1 & r2 & kv & room
 
   classDef user fill:#2da44e,stroke:#1a7f37,color:#fff
-  classDef ci fill:#1f6feb,stroke:#0b4aa8,color:#fff
-  classDef prodWorker fill:#f38020,stroke:#c2410c,color:#fff
-  classDef prevWorker fill:#fbad41,stroke:#c2410c,color:#000
+  classDef deploy fill:#1f6feb,stroke:#0b4aa8,color:#fff
+  classDef app fill:#f38020,stroke:#c2410c,color:#fff
   classDef data fill:#fde68a,stroke:#b45309,color:#000
   classDef extra fill:#e5e7eb,stroke:#6b7280,color:#000
 
   class visitor,editor user
-  class prMerge,prOpen ci
-  class prodW prodWorker
-  class prevW prevWorker
-  class prodD1,prodR2,prodKV,prevD1,prevR2,prevKV data
-  class prodDO,prodCron,prevDO,prevCron extra
+  class ci deploy
+  class worker app
+  class d1,r2,kv data
+  class room,cron extra
 
-  style gh fill:#dbeafe,stroke:#1f6feb,color:#000
   style prod fill:#ffedd5,stroke:#f38020,color:#000
+```
+
+### Preview - <https://andytrip-xvx-cz-preview.mylabs.workers.dev>
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
+flowchart TB
+  editor(["Editor"])
+  ci["GitHub Actions - deploy.yml<br/>pull request: MODE=preview mise run build + deploy"]
+
+  subgraph prev["Cloudflare - https://andytrip-xvx-cz-preview.mylabs.workers.dev"]
+    worker["Worker andytrip-xvx-cz-preview<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
+    d1[("D1 andytrip-xvx-cz-preview<br/>test content")]
+    r2[("R2 andytrip-xvx-cz-preview-media<br/>test photos, uploads")]
+    kv[("KV SESSION<br/>login sessions")]
+    room["Durable Object EmDashRoom<br/>co-editing"]
+    cron["Cron * * * * *<br/>scheduled publishing"]
+  end
+
+  editor -- "test a pull request" --> worker
+  ci -- "cf deploy + emdash migrate" --> worker
+  cron --> worker
+  worker --- d1 & r2 & kv & room
+
+  classDef user fill:#2da44e,stroke:#1a7f37,color:#fff
+  classDef deploy fill:#1f6feb,stroke:#0b4aa8,color:#fff
+  classDef app fill:#fbad41,stroke:#c2410c,color:#000
+  classDef data fill:#fde68a,stroke:#b45309,color:#000
+  classDef extra fill:#e5e7eb,stroke:#6b7280,color:#000
+
+  class editor user
+  class ci deploy
+  class worker app
+  class d1,r2,kv data
+  class room,cron extra
+
   style prev fill:#fef3c7,stroke:#fbad41,color:#000
 ```
 
