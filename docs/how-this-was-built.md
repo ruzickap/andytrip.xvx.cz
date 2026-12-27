@@ -89,8 +89,8 @@ own), the template `AGENTS.md` (its useful rules were merged into ours), and
 editor configs `.claude/`, `.cursor/`, `.vscode/`, `.mcp.json`.
 
 `.env` with a generated `EMDASH_ENCRYPTION_KEY` was also created. Its key
-became the preview key (see [Step 5](#step-5---manual-steps-outside-git))
-and the file was removed - local development now gets the key through fnox.
+became the preview key and the file was removed - local development now
+gets the key through fnox.
 
 ## Step 2 - changes to the template
 
@@ -203,21 +203,6 @@ import and skill updates) - that is accepted, no exception is added.
 
 The link checker (lychee) fails until the first production deploy, because
 `https://andytrip.xvx.cz` does not exist before it.
-
-## Step 5 - manual steps outside git
-
-- Preview D1: migration lock taken over once (Problem 1).
-- `EMDASH_ENCRYPTION_KEY` (encrypts EmDash plugin secrets): the production
-  key was generated with `emdash secrets generate` and the preview key taken
-  from the scaffolder's `.env`; both were stored in KeePassXC (group
-  `aws-ssm-parameter-store`) and synced to AWS SSM by `opentofu/aws`.
-  `opentofu/cloudflare-github` passes them to GitHub Actions secrets and
-  `deploy.yml` sets them on the Workers. Local `mise run dev` reads the
-  preview key from SSM with fnox (`fnox.toml`).
-
-Still to do after the first production deploy: finish the setup wizard on
-`https://andytrip.xvx.cz/_emdash/admin` - the first visitor becomes the
-administrator.
 
 ## Updating from a newer EmDash template
 
