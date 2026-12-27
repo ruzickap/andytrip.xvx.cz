@@ -69,7 +69,7 @@ repository (`mise run destroy-preview`, `mise run destroy-production`), see
 ├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
 ├── emdash-env.d.ts         # generated TypeScript types of the content model
 ├── .github/workflows/      # deploy.yml (preview / production) + shared CI
-├── docs/                   # how this repository was built and why
+├── docs/                   # how it was built, create and delete environments
 ├── scripts/                # longer mise tasks: copy-prod-to-preview, destroy-*
 ├── .agents/skills/         # EmDash agent skills from the scaffolder
 └── AGENTS.md               # notes for AI agents working on this repository
@@ -192,9 +192,10 @@ Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
 | Durable Object `EmDashRoom`                             | [Durable Objects](https://dash.cloudflare.com/?to=/:account/workers/durable-objects)                                          |
 | GitHub Actions `deploy.yml`                             | [deploy runs](https://github.com/ruzickap/andytrip.xvx.cz/actions/workflows/deploy.yml)                                       |
 
-- Deploys run only from GitHub Actions: a pull request updates the preview,
-  a merge to `main` updates production. Database migrations run right after
-  each deploy (`mise run migrate`).
+- Deploys normally run from GitHub Actions: a pull request updates the
+  preview, a merge to `main` updates production. Database migrations run
+  right after each deploy (`mise run migrate`). By hand: see
+  [docs/create-and-delete-environments.md](docs/create-and-delete-environments.md).
 - The preview is shared by all pull requests - the last deployed one wins.
 - `mise run dev` runs the same Worker locally with local D1, R2 and KV in
   `.cloudflare/state/` (see [Local development](#local-development)).

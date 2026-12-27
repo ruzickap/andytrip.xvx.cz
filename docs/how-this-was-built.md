@@ -208,6 +208,10 @@ The link checker (lychee) fails until the first production deploy, because
 
 ## Updating from a newer EmDash template
 
-To see what a newer template changed, scaffold it again into a temporary
-directory (Step 1) and compare it with this repository, keeping the changes
-from Step 2. EmDash itself is updated by Renovate in `package.json`.
+EmDash itself is updated by Renovate in `package.json`. To take over a newer
+template, scaffold it again into a temporary directory (Step 1) with the
+`create-emdash` version matching `emdash` in `package.json`, then:
+
+- copy `src/` and `package.json` over as they are - they are kept identical
+  to the template
+- compare the other files and keep the changes from Step 2
