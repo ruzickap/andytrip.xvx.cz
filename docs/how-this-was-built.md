@@ -62,8 +62,8 @@ flowchart LR
 - **Cloudflare Worker** runs the app. **D1** is its database (SQLite),
   **R2** stores uploaded media (photos). Both are created automatically by
   the first deploy.
-- **mise** installs the right Node.js and pnpm versions and runs the tasks
-  (`mise run dev`, `build`, `deploy`), the same way locally and in CI.
+- **mise** installs the right Node.js, pnpm and fnox versions and runs the
+  tasks (`mise run dev`, `build`, `deploy`), the same way locally and in CI.
 
 ## Step 1 - GitHub repository and Cloudflare token (OpenTofu)
 
@@ -71,7 +71,9 @@ Done in `ruzickap/my-git-projects`, module `opentofu/cloudflare-github`
 (pull request ruzickap/my-git-projects#517):
 
 - `github-repositories.tf` - the `ruzickap/andytrip.xvx.cz` repository with
-  Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+  Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (later
+  also `EMDASH_ENCRYPTION_KEY_PROD` / `_PREVIEW`, pull request
+  ruzickap/my-git-projects#519 - see [Step 6](#step-6---manual-steps-outside-git)).
 - `cloudflare_account_token.tf` - a deploy token only for this site:
   - account: Workers Scripts, D1, Workers R2 Storage, Workers KV Storage
     (write), Account Settings (read)
@@ -111,16 +113,19 @@ and the file was removed - local development now gets the key through fnox.
 
 ## Step 3 - changes to the template
 
-| File                           | Change                                                                                                                    | Why                                                    |
-|--------------------------------|---------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------|
-| `cloudflare.config.ts`         | Worker, D1 and R2 names, `andytrip.xvx.cz` domain, `--mode preview` for a second Worker on workers.dev, `EMDASH_SITE_URL` | separate production and preview with their own data    |
-| `astro.config.mjs`             | `migrations: { runtime: "check", dev: "auto" }`                                                                           | see [Problem 1](#problem-1---the-preview-returned-503) |
-| `mise.toml`                    | new: pinned Node.js and pnpm, tasks `install`, `dev`, `build`, `deploy`, `migrate`                                        | one way to build, locally and in CI                    |
-| `.github/workflows/deploy.yml` | new: build and deploy through mise                                                                                        | preview for pull requests, production on `main`        |
-| `pnpm-workspace.yaml`          | `overrides` for 4 packages                                                                                                | see [Problem 2](#problem-2---vulnerable-dependencies)  |
-| `.prettierrc.json`             | new: tabs, width 100                                                                                                      | the template style, so Prettier does not reformat it   |
-| `src/pages/*`                  | query errors are thrown, home "View all" link                                                                             | bugs found by the Copilot review                       |
-| `README.md`, `AGENTS.md`       | rewritten                                                                                                                 | how to use and change the site                         |
+| File                           | Change                                                                                                                                                | Why                                                    |
+|--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------|
+| `cloudflare.config.ts`         | Worker, D1 and R2 names, `andytrip.xvx.cz` domain, `--mode preview` for a second Worker on workers.dev, `EMDASH_SITE_URL`                             | separate production and preview with their own data    |
+| `astro.config.mjs`             | `migrations: { runtime: "check", dev: "auto" }`                                                                                                       | see [Problem 1](#problem-1---the-preview-returned-503) |
+| `mise.toml`                    | new: pinned Node.js, pnpm and fnox, tasks `install`, `dev`, `build`, `deploy`, `migrate`, `encryption-key`, `destroy-preview`, `copy-prod-to-preview` | one way to build, locally and in CI                    |
+| `scripts/`                     | new: `copy-prod-to-preview.ts`, `destroy-preview.sh` (longer mise tasks)                                                                              | readable and linted outside `mise.toml`                |
+| `fnox.toml`                    | new: local `EMDASH_ENCRYPTION_KEY` from AWS SSM                                                                                                       | no key in a `.env` file                                |
+| `tsconfig.json`                | `scripts` added to `include`                                                                                                                          | `astro check` type-checks the scripts too              |
+| `.github/workflows/deploy.yml` | new: build, deploy, encryption key and preview content through mise                                                                                   | preview for pull requests, production on `main`        |
+| `pnpm-workspace.yaml`          | `overrides` for 4 packages                                                                                                                            | see [Problem 2](#problem-2---vulnerable-dependencies)  |
+| `.prettierrc.json`             | new: tabs, width 100                                                                                                                                  | the template style, so Prettier does not reformat it   |
+| `src/pages/*`                  | query errors are thrown, home "View all" link                                                                                                         | bugs found by the Copilot review                       |
+| `README.md`, `AGENTS.md`       | rewritten                                                                                                                                             | how to use and change the site                         |
 
 ### Production and preview (`cloudflare.config.ts`)
 
@@ -141,11 +146,17 @@ local login would be bound to the production domain.
 
 ### The deploy workflow (`deploy.yml`)
 
-1. `jdx/mise-action` installs Node.js and pnpm from `mise.toml`.
+1. `jdx/mise-action` installs the tools from `mise.toml`.
 2. `mise run build` installs dependencies and builds (`MODE=preview` for
    pull requests).
-3. `mise run deploy` runs `cf deploy`, then `mise run migrate`. Only this
-   step gets the Cloudflare token.
+3. `mise run deploy` runs `cf deploy`, then `mise run migrate`.
+4. `mise run encryption-key` sets `EMDASH_ENCRYPTION_KEY` on the Worker - a
+   separate step for preview and production, so a pull request never gets
+   the production key.
+5. Pull requests only: `mise run copy-prod-to-preview` replaces the preview
+   content with a copy of production (skipped until production exists).
+
+Only steps 3-5 get the Cloudflare token, install and build don't.
 
 The GitHub environment (`preview` / `production`) adds a "View deployment"
 link to the pull request. Pull requests from forks are skipped (they get no
@@ -202,6 +213,7 @@ is not ours. `.mega-linter.yml` was adjusted only for this repository:
   files (`pnpm-lock.yaml`, `emdash-env.d.ts`)
 - disable `jscpd` (copy-paste detector) and `stylelint`: the template
   repeats markup on purpose and uses its own CSS style
+- disable `ts-standard`: TypeScript is formatted by Prettier instead
 
 The shared workflow also checks shell examples from every changed Markdown
 file, before MegaLinter and outside its exclusions. It fails on the
