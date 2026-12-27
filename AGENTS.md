@@ -54,11 +54,18 @@
 
 - Longer mise tasks live in `scripts/`; `mise.toml` only calls them. mise
   runs them from the repository root.
+  - `test.sh` (`mise run test`, job `test` in `deploy.yml`) runs the build
+    with `astro preview` on a throwaway local D1 (`PERSIST_STATE_DIR`, read
+    by `astro.config.mjs`) seeded from `seed/seed.json`, then
+    `smoke-test.sh`. It needs no Cloudflare credentials, so it is the only
+    check that runs on Renovate pull requests - keep it that way.
+  - `smoke-test.sh <BASE_URL>` checks HTTP status codes of the main pages;
+    `deploy.yml` runs it against the preview or production after deploy.
   - `copy-prod-to-preview.ts` is TypeScript run directly by Node.js (type
     stripping, so only erasable syntax - no `enum` or `namespace`). It is
     in `tsconfig.json`, so `pnpm run typecheck` checks it.
   - `destroy.sh preview|production` (`destroy-preview`, `destroy-production`)
-    must pass `shellcheck` and `shfmt`.
+    must pass `shellcheck` and `shfmt` (as must the other `scripts/*.sh`).
 
 - `cloudflare.config.ts` switches Worker, D1, R2 and `EMDASH_SITE_URL` by
   `--mode preview`. Do not add `LOADER` (Worker Loader) or `sandboxRunner`:

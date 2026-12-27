@@ -16,7 +16,26 @@ on:
 permissions: {}
 
 jobs:
+  # No secrets, so it also runs for Renovate and fork pull requests that get no preview
+  test:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools from mise.toml
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: Typecheck, build and smoke test on a local seeded D1
+        run: mise run test
+
   deploy:
+    needs: test
     # Fork pull requests get no secrets; manual runs deploy production from main only.
     # Renovate pull requests run new dependency versions (cf, wrangler, emdash) that would get a token
     # able to write production too - no preview for them.
@@ -77,3 +96,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           EMDASH_ENCRYPTION_KEY: ${{ secrets.EMDASH_ENCRYPTION_KEY_PROD }}
         run: mise run encryption-key
+
+      - name: Smoke test the deployed site
+        env:
+          URL: ${{ github.event_name == 'pull_request' && 'https://andytrip-xvx-cz-preview.mylabs.workers.dev' || 'https://andytrip.xvx.cz' }}
+        run: mise run smoke-test "${URL}"

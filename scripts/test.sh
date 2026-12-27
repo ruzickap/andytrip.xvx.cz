@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Runs the last build (mise run build) on a throwaway local D1 seeded from seed/seed.json
+# and smoke tests it - no Cloudflare credentials needed
+PORT=4399
+PERSIST_STATE_DIR=$(mktemp -d)
+export PERSIST_STATE_DIR
+
+preview() { pnpm exec astro preview --mode "${MODE:-production}" --port "${PORT}" "$@"; }
+# Not curl --retry: it honors the 60 s Retry-After of EmDash's "migrations pending" 503
+wait_ready() {
+  for _ in {1..30}; do
+    curl --silent --output /dev/null "http://localhost:${PORT}/" && return
+    sleep 1
+  done
+  echo "Preview server did not start" >&2
+  return 1
+}
+cleanup() {
+  preview stop > /dev/null 2>&1 || true
+  rm -rf "${PERSIST_STATE_DIR}"
+}
+trap cleanup EXIT
+
+# The first request creates the local D1 file; seeding also applies the EmDash migrations
+preview --background
+wait_ready
+preview stop
+DB=$(find "${PERSIST_STATE_DIR}/v3/d1" -name '*.sqlite' ! -name metadata.sqlite)
+[[ -f "${DB}" ]] || {
+  echo "Expected one local D1 file, found: ${DB}" >&2
+  exit 1
+}
+pnpm exec emdash seed seed/seed.json --database "${DB}" --skip-media
+
+preview --background
+wait_ready
+scripts/smoke-test.sh "http://localhost:${PORT}" \
+  /posts/notes-on-simplicity /pages/about /category/development /tag/webdev

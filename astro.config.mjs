@@ -7,7 +7,12 @@ import { Features } from "lightningcss";
 
 export default defineConfig({
 	output: "server",
-	adapter: cloudflare(),
+	// scripts/test.sh runs on a throwaway local D1/R2, apart from `mise run dev` (.cloudflare/state)
+	adapter: cloudflare({
+		persistState: process.env.PERSIST_STATE_DIR
+			? { path: process.env.PERSIST_STATE_DIR }
+			: undefined,
+	}),
 	image: {
 		layout: "constrained",
 		responsiveStyles: true,
