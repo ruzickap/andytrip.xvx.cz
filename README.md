@@ -35,6 +35,15 @@ Other tasks:
 mise run build # production build (MODE=preview for the preview Worker)
 ```
 
+To delete the whole preview from Cloudflare (Worker, D1, R2 with all media,
+KV), for example to start it over with an empty database, run with the
+andytrip Cloudflare token. It asks for a confirmation and the next pull
+request deploy creates the preview again:
+
+```bash
+mise run destroy-preview
+```
+
 ## Directory structure
 
 ```text
