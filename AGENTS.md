@@ -40,7 +40,10 @@
   `https://andytrip-xvx-cz-preview.mylabs.workers.dev`, push to `main`
   deploys production `andytrip-xvx-cz` to `https://andytrip.xvx.cz`. The
   Cloudflare token is passed only to the deploy, encryption key and copy
-  steps, never to install or build.
+  steps, never to install or build. Renovate pull requests
+  (`chore/renovate/*`) get no preview: the token can also write production,
+  so new dependency versions must not run with it before review. Don't
+  remove that condition.
 
 - The preview D1 and R2 are replaced with a copy of production on every
   preview deploy (`mise run copy-prod-to-preview`, `deploy.yml`). It keeps

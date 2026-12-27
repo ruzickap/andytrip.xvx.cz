@@ -11,7 +11,7 @@ const SRC = "andytrip-xvx-cz";
 const DST = "andytrip-xvx-cz-preview";
 
 type Row = Record<string, unknown>;
-type SchemaObject = { name: string; type: string; tbl_name: string; sql: string };
+type SchemaObject = { name: string; type: string; sql: string };
 type Edge = { child: string; parent: string };
 type R2Object = { key: string; etag: string; http_metadata?: { contentType?: string } };
 
@@ -136,12 +136,21 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 		`SELECT ${credentialColumns.map((c) => `quote(c."${c}") AS "${c}"`).join(", ")}, quote(u.email) AS email
 		 FROM credentials c JOIN users u ON u.id = c.user_id`,
 	);
+	// Written before the preview tables are dropped, so a failed run keeps it (see the end of the file)
+	const passkeysFile = join(tmp, "passkeys.sql");
+	const passkeyInserts = passkeys.map(({ email, ...credential }) => {
+		const columns = Object.keys(credential);
+		const values = columns.map((c) => (c === "user_id" ? "u.id" : credential[c]));
+		return `INSERT OR IGNORE INTO credentials (${columns.map((c) => `"${c}"`).join(", ")})
+			SELECT ${values.join(", ")} FROM users u WHERE u.email = ${email};`;
+	});
+	writeFileSync(passkeysFile, `${passkeyInserts.join("\n")}\n`);
 
 	// D1 export can't handle FTS5 virtual tables: export the other tables, recreate the search index from its triggers
 	const sourceTables = tables(srcD1);
 	const ddl = query<SchemaObject>(
 		srcD1,
-		`SELECT name, type, tbl_name, sql FROM sqlite_master
+		`SELECT name, type, sql FROM sqlite_master
 		 WHERE sql IS NOT NULL AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
 	);
 	const dataFile = join(tmp, "data.sql");
@@ -172,6 +181,15 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 	);
 
 	const ftsTables = ddl.filter((o) => o.type === "table");
+	const ftsInserts = ftsFill(
+		ddl.filter((o) => o.type === "trigger"),
+		new Set(ftsTables.map((o) => o.name)),
+	);
+	if (ftsInserts.length !== ftsTables.length) {
+		throw new Error(
+			`Only ${ftsInserts.length} of ${ftsTables.length} search (FTS) tables can be filled - EmDash changed its FTS triggers, update ftsFill()`,
+		);
+	}
 	const clone = [
 		"PRAGMA defer_foreign_keys = TRUE;",
 		...previewObjects.map((o) => `DROP ${o.type.toUpperCase()} IF EXISTS "${o.name}";`),
@@ -183,10 +201,7 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 				line && !line.startsWith("CREATE TABLE ") && !line.startsWith("PRAGMA defer_foreign_keys"),
 		),
 		...ftsTables.map((o) => `${o.sql};`),
-		...ftsFill(
-			ddl.filter((o) => o.type === "trigger"),
-			new Set(ftsTables.map((o) => o.name)),
-		),
+		...ftsInserts,
 		...ddl.filter((o) => o.type === "index" || o.type === "view").map((o) => `${o.sql};`),
 		...ddl.filter((o) => o.type === "trigger").map((o) => `${o.sql};`),
 	];
@@ -200,15 +215,7 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 		env: { ...process.env, MODE: "preview" },
 	});
 
-	if (passkeys.length > 0) {
-		const passkeysFile = join(tmp, "passkeys.sql");
-		const statements = passkeys.map(({ email, ...credential }) => {
-			const columns = Object.keys(credential);
-			const values = columns.map((c) => (c === "user_id" ? "u.id" : credential[c]));
-			return `INSERT OR IGNORE INTO credentials (${columns.map((c) => `"${c}"`).join(", ")})
-				SELECT ${values.join(", ")} FROM users u WHERE u.email = ${email};`;
-		});
-		writeFileSync(passkeysFile, `${statements.join("\n")}\n`);
+	if (passkeyInserts.length > 0) {
 		wrangler("d1", "execute", DST, "--remote", "--yes", "--file", passkeysFile);
 	}
 }
@@ -261,14 +268,18 @@ function copyMedia(): void {
 
 try {
 	const srcD1 = d1Uuid(SRC);
+	const dstD1 = d1Uuid(DST);
 	if (!srcD1) {
 		console.log(`Production database ${SRC} does not exist yet - nothing to copy`);
+	} else if (!dstD1) {
+		// The first preview deploy creates and migrates it; the next one copies production
+		console.log(`Preview database ${DST} does not exist yet - nothing to copy into`);
 	} else {
-		const dstD1 = d1Uuid(DST);
-		if (!dstD1) throw new Error(`Preview database ${DST} not found - deploy the preview first`);
 		copyDatabase(srcD1, dstD1);
 		copyMedia();
 	}
-} finally {
-	rmSync(tmp, { recursive: true, force: true });
+} catch (error) {
+	console.error(`Kept ${tmp} - run its passkeys.sql on the preview to restore preview passkeys`);
+	throw error;
 }
+rmSync(tmp, { recursive: true, force: true });

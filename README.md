@@ -5,7 +5,8 @@ Cloudflare Workers with D1 and R2 (Workers Free plan).
 
 - Production: <https://andytrip.xvx.cz> (deployed on push to `main`)
 - Preview: <https://andytrip-xvx-cz-preview.mylabs.workers.dev> (deployed
-  from every pull request, shared by all pull requests; every deploy
+  from every pull request except Renovate ones, shared by all pull
+  requests; every deploy
   replaces its content with a copy of production - see
   [Preview content](#preview-content))
 - Admin: `/_emdash/admin` on each of them

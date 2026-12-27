@@ -17,8 +17,10 @@ permissions: {}
 
 jobs:
   deploy:
-    # Fork pull requests get no secrets; manual runs deploy production from main only
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    # Fork pull requests get no secrets; manual runs deploy production from main only.
+    # Renovate pull requests run new dependency versions (cf, wrangler, emdash) that would get a token
+    # able to write production too - no preview for them.
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'chore/renovate/') || github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 30
     permissions:
@@ -43,7 +45,16 @@ jobs:
       - name: Build
         run: mise run build
 
-      # The Cloudflare token is passed only to this step, not to install or build
+      # Before the deploy: its migrate would fail on a preview database already migrated by a newer
+      # EmDash from another pull request. Skipped until production and the preview exist.
+      - name: Copy production content to the preview
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: mise run copy-prod-to-preview
+
+      # The Cloudflare token goes only to the Cloudflare steps, never to install or build
       - name: Deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -58,15 +69,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           EMDASH_ENCRYPTION_KEY: ${{ secrets.EMDASH_ENCRYPTION_KEY_PREVIEW }}
         run: mise run encryption-key
-
-      # The preview shows the production content (skipped until production exists)
-      - name: Copy production content to the preview
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          WRANGLER_HIDE_BANNER: "true"
-        run: mise run copy-prod-to-preview
 
       - name: Set EmDash encryption key (production)
         if: ${{ github.event_name != 'pull_request' }}

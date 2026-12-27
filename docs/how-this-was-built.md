@@ -129,18 +129,24 @@ local login would be bound to the production domain.
 1. `jdx/mise-action` installs the tools from `mise.toml`.
 2. `mise run build` installs dependencies and builds (`MODE=preview` for
    pull requests).
-3. `mise run deploy` runs `cf deploy`, then `mise run migrate`.
-4. `mise run encryption-key` sets `EMDASH_ENCRYPTION_KEY` on the Worker - a
+3. Pull requests only: `mise run copy-prod-to-preview` replaces the preview
+   content with a copy of production and runs the pull request migrations
+   on it (skipped until production exists). It runs before the deploy, so
+   a preview database migrated by a newer EmDash from another pull request
+   never reaches the migrate of step 4.
+4. `mise run deploy` runs `cf deploy`, then `mise run migrate`.
+5. `mise run encryption-key` sets `EMDASH_ENCRYPTION_KEY` on the Worker - a
    separate step for preview and production, so a pull request never gets
    the production key.
-5. Pull requests only: `mise run copy-prod-to-preview` replaces the preview
-   content with a copy of production (skipped until production exists).
 
 Only steps 3-5 get the Cloudflare token, install and build don't.
 
 The GitHub environment (`preview` / `production`) adds a "View deployment"
 link to the pull request. Pull requests from forks are skipped (they get no
-secrets).
+secrets), and so are Renovate pull requests (`chore/renovate/*`): their new
+`cf`, `wrangler` or `emdash` version would run with a Cloudflare token that
+can also write production. Dependency updates are first deployed by the
+merge to `main`.
 
 ## Step 3 - problems found and how they were fixed
 
