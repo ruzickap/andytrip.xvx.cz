@@ -56,12 +56,19 @@ const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV'`;
 const FTS = `SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL%'`;
 
 /** Regular tables: no internal, FTS or FTS shadow tables (those come with their FTS table). */
-function tables(d1: string): string[] {
-	return query<{ name: string }>(
+function tables(d1: string): { names: string[]; edges: Edge[] } {
+	const rows = query<{ name: string; sql: string }>(
 		d1,
-		`SELECT name FROM sqlite_master t WHERE type = 'table' AND ${SKIP} AND sql NOT LIKE 'CREATE VIRTUAL%'
+		`SELECT name, sql FROM sqlite_master t WHERE type = 'table' AND ${SKIP} AND sql NOT LIKE 'CREATE VIRTUAL%'
 		 AND NOT EXISTS (SELECT 1 FROM (${FTS}) v WHERE t.name LIKE v.name || '\\_%' ESCAPE '\\')`,
-	).map((row) => row.name);
+	);
+	// Foreign keys from CREATE TABLE: D1 allows pragma_foreign_key_list() only with a literal table name
+	const edges = rows.flatMap(({ name, sql }) =>
+		[...sql.matchAll(/\breferences\s+"?(\w+)"?/gi)]
+			.map((match) => ({ child: name, parent: match[1] }))
+			.filter((edge) => edge.parent !== name),
+	);
+	return { names: rows.map((row) => row.name), edges };
 }
 
 /** Drop order: tables no remaining table references go first; a foreign key cycle keeps its order. */
@@ -79,7 +86,7 @@ function dropOrder(names: string[], edges: Edge[]): string[] {
 	return order;
 }
 
-/** Fills each FTS table with the statement of its AFTER INSERT trigger (NEW.<column> -> <column>). */
+/** Fills each FTS table with the statement of its AFTER INSERT trigger (NEW.<column> -> <table>.<column>). */
 function ftsFill(triggers: SchemaObject[], ftsTables: Set<string>): string[] {
 	const pattern =
 		/AFTER INSERT ON "?(\w+)"?\s+(?:WHEN\s+([\s\S]*?)\s+)?BEGIN\s+INSERT OR REPLACE INTO "?(\w+)"?\s*\(([^)]*)\)\s*VALUES\s*\(([\s\S]*)\);\s*END\s*$/;
@@ -87,7 +94,8 @@ function ftsFill(triggers: SchemaObject[], ftsTables: Set<string>): string[] {
 		const match = pattern.exec(sql);
 		if (!match || !ftsTables.has(match[3])) return [];
 		const [, table, when = "1", fts, columns, values] = match;
-		const unNew = (s: string) => s.replace(/\bNEW\./g, "");
+		// Qualified, so a column named like a json_tree() column (e.g. value) still means the table column
+		const unNew = (s: string) => s.replace(/\bNEW\./g, `"${table}".`);
 		return [
 			`INSERT INTO "${fts}"(${columns}) SELECT ${unNew(values)} FROM "${table}" WHERE ${unNew(when)};`,
 		];
@@ -147,7 +155,7 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 	writeFileSync(passkeysFile, `${passkeyInserts.join("\n")}\n`);
 
 	// D1 export can't handle FTS5 virtual tables: export the other tables, recreate the search index from its triggers
-	const sourceTables = tables(srcD1);
+	const source = tables(srcD1);
 	const ddl = query<SchemaObject>(
 		srcD1,
 		`SELECT name, type, sql FROM sqlite_master
@@ -161,19 +169,25 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 		"--remote",
 		"--output",
 		dataFile,
-		...sourceTables.map((t) => `--table=${t}`),
+		...source.names.map((t) => `--table=${t}`),
 	);
 	const data = readFileSync(dataFile, "utf8").split("\n");
-
-	// Dropping a table checks its foreign keys, so drop referencing tables first. One query per table:
-	// D1 allows pragma_foreign_key_list() only with a literal table name.
-	const previewTables = tables(dstD1);
-	const edges = previewTables.flatMap((table) =>
-		query<Edge>(
-			dstD1,
-			`SELECT '${table}' AS child, "table" AS parent FROM pragma_foreign_key_list('${table}') WHERE "table" <> '${table}'`,
-		),
+	const tableOf = (line: string) => /^INSERT INTO "([^"]+)"/.exec(line)?.[1] ?? "";
+	// shortcut: D1 rejects statements of 100,000 bytes or more and the export writes a row per INSERT -
+	// such a row stops the copy before the preview is touched; insert those rows with bound parameters if it happens
+	const tooBig = new Set(data.filter((line) => Buffer.byteLength(line) >= 100_000).map(tableOf));
+	if (tooBig.size > 0) {
+		throw new Error(`Rows over the D1 statement limit (100 KB) in: ${[...tooBig].join(", ")}`);
+	}
+	// A large import commits in parts, so deferred foreign keys don't help: insert referenced tables first
+	const insertRank = new Map(
+		dropOrder(source.names, source.edges)
+			.reverse()
+			.map((table, i) => [table, i]),
 	);
+
+	// Dropping a table checks its foreign keys, so drop referencing tables first
+	const preview = tables(dstD1);
 	const previewObjects = query<{ type: string; name: string }>(
 		dstD1,
 		`SELECT type, name FROM sqlite_master WHERE ${SKIP} AND (type IN ('trigger', 'view') OR sql LIKE 'CREATE VIRTUAL%')
@@ -193,13 +207,12 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 	const clone = [
 		"PRAGMA defer_foreign_keys = TRUE;",
 		...previewObjects.map((o) => `DROP ${o.type.toUpperCase()} IF EXISTS "${o.name}";`),
-		...dropOrder(previewTables, edges).map((table) => `DROP TABLE IF EXISTS "${table}";`),
+		...dropOrder(preview.names, preview.edges).map((table) => `DROP TABLE IF EXISTS "${table}";`),
 		// Tables first, then data: the export creates them alphabetically, before tables they reference
 		...data.filter((line) => line.startsWith("CREATE TABLE ")),
-		...data.filter(
-			(line) =>
-				line && !line.startsWith("CREATE TABLE ") && !line.startsWith("PRAGMA defer_foreign_keys"),
-		),
+		...data
+			.filter((line) => line.startsWith("INSERT INTO "))
+			.sort((a, b) => (insertRank.get(tableOf(a)) ?? 0) - (insertRank.get(tableOf(b)) ?? 0)),
 		...ftsTables.map((o) => `${o.sql};`),
 		...ftsInserts,
 		...ddl.filter((o) => o.type === "index" || o.type === "view").map((o) => `${o.sql};`),
