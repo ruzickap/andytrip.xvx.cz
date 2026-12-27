@@ -105,7 +105,4 @@ mise run destroy-production
 ```
 
 It asks for a confirmation, then deletes the Worker, D1, R2 with all media
-and KV. Then check in the Cloudflare dashboard (`xvx.cz` > DNS > Records)
-that the `andytrip.xvx.cz` record of the Worker custom domain is gone - the
-andytrip token has no DNS permission to remove it. A push to `main` (or the
-steps above) creates production again, empty.
+and KV.
