@@ -65,26 +65,7 @@ flowchart LR
 - **mise** installs the right Node.js, pnpm and fnox versions and runs the
   tasks (`mise run dev`, `build`, `deploy`), the same way locally and in CI.
 
-## Step 1 - GitHub repository and Cloudflare token (OpenTofu)
-
-Done in `ruzickap/my-git-projects`, module `opentofu/cloudflare-github`
-(pull request ruzickap/my-git-projects#517):
-
-- `github-repositories.tf` - the `ruzickap/andytrip.xvx.cz` repository with
-  Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (later
-  also `EMDASH_ENCRYPTION_KEY_PROD` / `_PREVIEW`, pull request
-  ruzickap/my-git-projects#519 - see [Step 6](#step-6---manual-steps-outside-git)).
-- `cloudflare_account_token.tf` - a deploy token only for this site:
-  - account: Workers Scripts, D1, Workers R2 Storage, Workers KV Storage
-    (write), Account Settings (read)
-  - zone `xvx.cz` only: Workers Routes (write), Zone (read)
-  - no DNS Write: a Workers Custom Domain creates its own DNS record, and a
-    leaked token with DNS Write could change any `xvx.cz` record (e.g. MX)
-
-Nothing about the site itself (Worker, D1, R2, domain) is in OpenTofu - the
-deploy creates those.
-
-## Step 2 - scaffolding the EmDash site
+## Step 1 - scaffolding the EmDash site
 
 The application code comes from the official EmDash template
 `cloudflare:blog`. It was generated in a temporary directory first, so it
@@ -108,10 +89,10 @@ own), the template `AGENTS.md` (its useful rules were merged into ours), and
 editor configs `.claude/`, `.cursor/`, `.vscode/`, `.mcp.json`.
 
 `.env` with a generated `EMDASH_ENCRYPTION_KEY` was also created. Its key
-became the preview key (see [Step 6](#step-6---manual-steps-outside-git))
+became the preview key (see [Step 5](#step-5---manual-steps-outside-git))
 and the file was removed - local development now gets the key through fnox.
 
-## Step 3 - changes to the template
+## Step 2 - changes to the template
 
 | File                           | Change                                                                                                                                                                      | Why                                                    |
 |--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------|
@@ -162,7 +143,7 @@ The GitHub environment (`preview` / `production`) adds a "View deployment"
 link to the pull request. Pull requests from forks are skipped (they get no
 secrets).
 
-## Step 4 - problems found and how they were fixed
+## Step 3 - problems found and how they were fixed
 
 ### Problem 1 - the preview returned 503
 
@@ -204,7 +185,7 @@ EmDash version as `main`) and runs the pull request migrations on it. D1
 can't export databases with FTS5 search tables, so the task exports all
 other tables and rebuilds the search index from its triggers.
 
-## Step 5 - linting
+## Step 4 - linting
 
 The full MegaLinter image found about a hundred issues, almost all in code that
 is not ours. `.mega-linter.yml` was adjusted only for this repository:
@@ -223,7 +204,7 @@ import and skill updates) - that is accepted, no exception is added.
 The link checker (lychee) fails until the first production deploy, because
 `https://andytrip.xvx.cz` does not exist before it.
 
-## Step 6 - manual steps outside git
+## Step 5 - manual steps outside git
 
 - Preview D1: migration lock taken over once (Problem 1).
 - `EMDASH_ENCRYPTION_KEY` (encrypts EmDash plugin secrets): the production
@@ -241,5 +222,5 @@ administrator.
 ## Updating from a newer EmDash template
 
 To see what a newer template changed, scaffold it again into a temporary
-directory (Step 2) and compare it with this repository, keeping the changes
-from Step 3. EmDash itself is updated by Renovate in `package.json`.
+directory (Step 1) and compare it with this repository, keeping the changes
+from Step 2. EmDash itself is updated by Renovate in `package.json`.
