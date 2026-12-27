@@ -39,6 +39,10 @@ export default defineConfig(({ mode }) => {
 				}),
 				// Binds setup and passkeys to the deployed URL; left out for local `astro dev`
 				EMDASH_SITE_URL: mode !== "development" && bindings.text(siteUrl),
+				// Local `astro dev` passes the key (fnox, mise run dev) to the Worker only when declared.
+				// Not declared for deploys: a declared secret must exist before `cf deploy`,
+				// `mise run encryption-key` sets it after the deploy.
+				EMDASH_ENCRYPTION_KEY: mode === "development" && bindings.secret(),
 				// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
 				// LOADER: bindings.workerLoader(),
 			},

@@ -1,4 +1,5 @@
 [tools]
+fnox = "1.54.0"
 node = "24.24.0"
 # Keep in sync with "packageManager" in package.json
 pnpm = "11.9.0"
@@ -8,9 +9,9 @@ description = "Install dependencies from pnpm-lock.yaml"
 run = "pnpm install --frozen-lockfile"
 
 [tasks.dev]
-description = "Run the site locally with hot reload on http://localhost:4321 (local D1/R2)"
+description = "Run the site locally with hot reload on http://localhost:4321 (local D1/R2, EMDASH_ENCRYPTION_KEY from fnox)"
 depends = ["install"]
-run = "pnpm exec astro dev"
+run = "fnox exec -- pnpm exec astro dev"
 
 [tasks.build]
 description = "Build the Worker (MODE=preview builds the preview Worker)"
@@ -40,6 +41,12 @@ description = "Set EMDASH_ENCRYPTION_KEY from the environment as the Worker secr
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s' "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" |
+# Comma-separated list during a key rotation (new key first)
+KEY_RE="emdash_enc_v1_[A-Za-z0-9_-]{43}"
+if [[ ! "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" =~ ^${KEY_RE}(,${KEY_RE})*$ ]]; then
+  echo "EMDASH_ENCRYPTION_KEY is not an EmDash key - generate one with: pnpm exec emdash secrets generate" >&2
+  exit 1
+fi
+printf '%s' "${EMDASH_ENCRYPTION_KEY}" |
   pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY --type secret_text --mode "${MODE:-production}"
 '''

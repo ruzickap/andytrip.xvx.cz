@@ -120,8 +120,9 @@ Not copied: the template `LICENSE` and `README.md` (the repository has its
 own), the template `AGENTS.md` (its useful rules were merged into ours), and
 editor configs `.claude/`, `.cursor/`, `.vscode/`, `.mcp.json`.
 
-`.env` with a generated `EMDASH_ENCRYPTION_KEY` was also created - it stays
-local and is gitignored.
+`.env` with a generated `EMDASH_ENCRYPTION_KEY` was also created. Its key
+became the preview key (see [Step 7](#step-7---manual-steps-outside-git))
+and the file was removed - local development now gets the key through fnox.
 
 ## Step 4 - changes to the template
 
@@ -224,10 +225,12 @@ The link checker (lychee) fails until the first production deploy, because
 
 - Preview D1: migration lock taken over once (Problem 1).
 - `EMDASH_ENCRYPTION_KEY` (encrypts EmDash plugin secrets): the production
-  key was generated and the preview key taken from the local `.env`; both
-  were stored in KeePassXC (group `aws-ssm-parameter-store`) and synced to
-  AWS SSM by `opentofu/aws`. `opentofu/cloudflare-github` passes them to
-  GitHub Actions secrets and `deploy.yml` sets them on the Workers.
+  key was generated with `emdash secrets generate` and the preview key taken
+  from the scaffolder's `.env`; both were stored in KeePassXC (group
+  `aws-ssm-parameter-store`) and synced to AWS SSM by `opentofu/aws`.
+  `opentofu/cloudflare-github` passes them to GitHub Actions secrets and
+  `deploy.yml` sets them on the Workers. Local `mise run dev` reads the
+  preview key from SSM with fnox (`fnox.toml`).
 
 Still to do after the first production deploy: finish the setup wizard on
 `https://andytrip.xvx.cz/_emdash/admin` - the first visitor becomes the

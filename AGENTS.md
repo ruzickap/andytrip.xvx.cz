@@ -21,8 +21,13 @@
   never by hand). Two steps on purpose - a pull request must never get the
   production key.
 
-- Local admin: `http://localhost:4321/_emdash/admin`. `.env` holds
-  `EMDASH_ENCRYPTION_KEY` and is gitignored - never commit it.
+- Local admin: `http://localhost:4321/_emdash/admin`. `mise run dev` gets
+  `EMDASH_ENCRYPTION_KEY` (preview key) from AWS SSM via `fnox exec`
+  (`fnox.toml`, profile `my-aws`). `cloudflare.config.ts` declares the
+  secret only in `development` mode - `astro dev` passes it to the Worker
+  only when declared, while `cf deploy` fails on a declared secret that is
+  not set yet. Don't add a `.env` with the key. Generate keys only with
+  `pnpm exec emdash secrets generate` (`emdash_enc_v1_` format).
 
 - `.github/workflows/deploy.yml` is repo-specific (not synced): pull requests
   deploy the shared preview Worker `andytrip-xvx-cz-preview` to

@@ -25,6 +25,10 @@ Open <http://localhost:4321> and complete the setup wizard at
 <http://localhost:4321/_emdash/admin>. Local data (D1, R2, KV) is stored in
 `.cloudflare/state/` - delete it to start over with an empty site.
 
+`mise run dev` gets `EMDASH_ENCRYPTION_KEY` (the preview key) from AWS SSM
+through [fnox](https://fnox.jdx.dev/) (`fnox.toml`), so it needs the AWS
+profile `my-aws`.
+
 Other tasks:
 
 ```bash
@@ -55,15 +59,15 @@ mise run build # production build (MODE=preview for the preview Worker)
 │                           # menus) and sample content for the setup wizard
 ├── astro.config.mjs        # Astro + EmDash: D1 database, R2 media, migrations
 ├── cloudflare.config.ts    # Workers, D1, R2, domains; production / preview
-├── mise.toml               # tools (Node.js, pnpm) and tasks (dev, build, ...)
+├── mise.toml               # tools (Node.js, pnpm, fnox) and tasks (dev, build, ...)
+├── fnox.toml               # local EMDASH_ENCRYPTION_KEY from AWS SSM (mise run dev)
 ├── package.json            # dependencies (pnpm-lock.yaml)
 ├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
 ├── emdash-env.d.ts         # generated TypeScript types of the content model
 ├── .github/workflows/      # deploy.yml (preview / production) + shared CI
 ├── docs/                   # how this repository was built and why
 ├── .agents/skills/         # EmDash agent skills from the scaffolder
-├── AGENTS.md               # notes for AI agents working on this repository
-└── .env                    # local EMDASH_ENCRYPTION_KEY (gitignored)
+└── AGENTS.md               # notes for AI agents working on this repository
 ```
 
 Generated locally and gitignored: `node_modules/`, `.astro/`,
@@ -199,4 +203,6 @@ password) is set on the Worker automatically by every deploy
 `ruzickap/my-git-projects` OpenTofu to the GitHub Actions secrets
 `EMDASH_ENCRYPTION_KEY_PROD` / `EMDASH_ENCRYPTION_KEY_PREVIEW`. Never change
 the production key: stored plugin secrets can't be decrypted without it.
-The preview key is the same as in the local `.env`.
+The preview key is also used by the local `mise run dev`.
+Generate a key only with `pnpm exec emdash secrets generate` - EmDash needs
+the `emdash_enc_v1_` format, `mise run encryption-key` rejects anything else.

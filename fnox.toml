@@ -1,0 +1,6 @@
+[providers]
+ps = { type = "aws-ps", profile = "my-aws", region = "eu-central-1" }
+
+[secrets]
+# Local `mise run dev` uses the preview key - local data is throwaway like the preview
+EMDASH_ENCRYPTION_KEY = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_PREVIEW", if_missing = "error" }
