@@ -44,7 +44,7 @@ export MODE=preview
 mise run build
 # cf deploy, then the database migrations (mise run migrate)
 mise run deploy
-EMDASH_ENCRYPTION_KEY=$(mise exec -- fnox get EMDASH_ENCRYPTION_KEY) mise run encryption-key
+EMDASH_ENCRYPTION_KEY=$(mise exec -- fnox get EMDASH_ENCRYPTION_KEY_PREVIEW) mise run encryption-key
 # Replace the preview content with a copy of production (skipped until production exists)
 mise run copy-prod-to-preview
 ```

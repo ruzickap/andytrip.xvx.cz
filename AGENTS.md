@@ -21,9 +21,10 @@
   never by hand). Two steps on purpose - a pull request must never get the
   production key.
 
-- Local admin: `http://localhost:4321/_emdash/admin`. `mise run dev` gets
-  `EMDASH_ENCRYPTION_KEY` (preview key) from AWS SSM via `fnox exec`
-  (`fnox.toml`, profile `my-aws`). `cloudflare.config.ts` declares the
+- Local admin: `http://localhost:4321/_emdash/admin`. `mise run dev` sets
+  `EMDASH_ENCRYPTION_KEY` to the preview key from AWS SSM
+  (`fnox get EMDASH_ENCRYPTION_KEY_PREVIEW`, `fnox.toml`, profile `my-aws`).
+  `cloudflare.config.ts` declares the
   secret only in `development` mode - `astro dev` passes it to the Worker
   only when declared, while `cf deploy` fails on a declared secret that is
   not set yet. Don't add a `.env` with the key. Generate keys only with
@@ -31,8 +32,8 @@
 
 - `fnox.toml` also has the Cloudflare token, account ID and production key
   for local deploys (stored in SSM by `opentofu/cloudflare-github` in
-  `ruzickap/my-git-projects`). They are `env = false`, so `fnox exec` (dev)
-  never gets them - read them with `fnox get` / `fnox export <KEY>`.
+  `ruzickap/my-git-projects`). All secrets are `env = false` and named like
+  the GitHub secrets - read them with `fnox get` / `fnox export <KEY>`.
 
 - `.github/workflows/deploy.yml` is repo-specific (not synced): pull requests
   deploy the shared preview Worker `andytrip-xvx-cz-preview` to

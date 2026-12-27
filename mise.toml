@@ -11,7 +11,7 @@ run = "pnpm install --frozen-lockfile"
 [tasks.dev]
 description = "Run the site locally with hot reload on http://localhost:4321 (local D1/R2, EMDASH_ENCRYPTION_KEY from fnox)"
 depends = ["install"]
-run = "fnox exec -- pnpm exec astro dev"
+run = "EMDASH_ENCRYPTION_KEY=$(fnox get EMDASH_ENCRYPTION_KEY_PREVIEW) && export EMDASH_ENCRYPTION_KEY && pnpm exec astro dev"
 
 [tasks.build]
 description = "Build the Worker (MODE=preview builds the preview Worker)"
