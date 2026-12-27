@@ -1,0 +1,11 @@
+[providers]
+ps = { type = "aws-ps", profile = "my-aws", region = "eu-central-1" }
+
+# Read with `fnox get` / `fnox export <KEY>` (mise run dev, docs/create-and-delete-environments.md);
+# `env = false`: `fnox exec` never puts them in the environment of a command
+[secrets]
+CLOUDFLARE_ACCOUNT_ID = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/CLOUDFLARE_ACCOUNT_ID", env = false, if_missing = "error" }
+CLOUDFLARE_API_TOKEN = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/CLOUDFLARE_API_TOKEN", env = false, if_missing = "error" }
+# Local `mise run dev` uses the preview key - local data is throwaway like the preview
+EMDASH_ENCRYPTION_KEY_PREVIEW = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_PREVIEW", env = false, if_missing = "error" }
+EMDASH_ENCRYPTION_KEY_PROD = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_PROD", env = false, if_missing = "error" }

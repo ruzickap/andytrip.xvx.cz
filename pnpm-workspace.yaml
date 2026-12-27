@@ -1,0 +1,25 @@
+# Build scripts: allow only what each runtime needs; rest false so
+# strictDepBuilds (pnpm >=10.26 / 11) passes.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: false
+
+# Supply-chain hardening: cooldown on brand-new releases (EmDash exempt)
+# and no non-registry transitive sources. (No trustPolicy: no-downgrade --
+# it trips on upstream provenance regressions we don't control.)
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - emdash
+  - "@emdash-cms/*"
+blockExoticSubdeps: true
+
+# Fixed versions of vulnerable transitive dependencies (trivy, grype, osv-scanner):
+# - css-what 8, domutils 4: astro > svgo pins css-what 7, domutils 3 (css-select 7 matches them)
+# - parse5 8: emdash > @emdash-cms/gutenberg-to-portable-text pins parse5 7
+# shortcut: remove once svgo and emdash depend on the fixed versions
+overrides:
+  css-select: ^7.0.0
+  css-what: ^8.1.0
+  domutils: ^4.1.0
+  parse5: ^8.1.1

@@ -1,0 +1,60 @@
+[tools]
+fnox = "1.54.0"
+node = "26.15.1"
+# Keep in sync with "packageManager" in package.json
+pnpm = "11.9.0"
+
+[tasks.install]
+description = "Install dependencies from pnpm-lock.yaml"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the site locally with hot reload on http://localhost:4321 (local D1/R2, EMDASH_ENCRYPTION_KEY from fnox)"
+depends = ["install"]
+run = "EMDASH_ENCRYPTION_KEY=$(fnox get EMDASH_ENCRYPTION_KEY_PREVIEW) && export EMDASH_ENCRYPTION_KEY && pnpm exec astro dev"
+
+[tasks.build]
+description = "Build the Worker (MODE=preview builds the preview Worker)"
+depends = ["install"]
+run = "pnpm exec astro build --mode ${MODE:-production}"
+
+[tasks.deploy]
+description = "Deploy the last build to Cloudflare, then migrate D1 (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
+run = "pnpm exec cf deploy --prebuilt --mode ${MODE:-production}"
+# After the deploy: the first deploy provisions the D1 database
+depends_post = ["migrate"]
+
+[tasks.migrate]
+description = "Apply EmDash core migrations to the remote D1 of MODE (needs a build and Cloudflare credentials)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# Must match the D1 name in cloudflare.config.ts (`--cloudflare-config` needs a D1 UUID there)
+D1="andytrip-xvx-cz"
+[[ "${MODE:-production}" == "preview" ]] && D1+="-preview"
+STATUS=$(pnpm exec emdash migrate --status --json --d1 "${D1}")
+pnpm exec emdash migrate --d1 "${D1}" --expected-target-fingerprint "$(jq -r .target.fingerprint <<< "${STATUS}")"
+'''
+
+[tasks.encryption-key]
+description = "Set EMDASH_ENCRYPTION_KEY from the environment as the Worker secret of MODE (needs Cloudflare credentials)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s' "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" |
+  pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY --type secret_text --mode "${MODE:-production}"
+'''
+
+[tasks.destroy-preview]
+description = "Delete the preview Worker, D1, R2 (with all media) and KV from Cloudflare - the next pull request deploy recreates them (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
+confirm = "Delete the preview andytrip-xvx-cz-preview (Worker, D1, R2 with all media, KV) from Cloudflare?"
+run = "scripts/destroy.sh preview"
+
+[tasks.destroy-production]
+description = "Delete the production Worker, D1, R2 (with all media) and KV from Cloudflare - all content is lost (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
+confirm = "Delete PRODUCTION andytrip.xvx.cz (Worker, D1, R2 with all media, KV) from Cloudflare? All content is lost for good."
+run = "scripts/destroy.sh production"
+
+[tasks.copy-prod-to-preview]
+description = "Replace the preview D1 and R2 media with a copy of production, keep preview passkeys, apply the pull request migrations (needs a MODE=preview build and Cloudflare credentials)"
+run = "node scripts/copy-prod-to-preview.ts"
