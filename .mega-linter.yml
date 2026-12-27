@@ -11,8 +11,10 @@ ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
   - GITHUB_TOKEN
 
 # andytrip.xvx.cz: EmDash agent skills shipped by the scaffolder (vendored docs)
+# and src/ kept identical to the EmDash cloudflare:blog template
 ADDITIONAL_EXCLUDED_DIRECTORIES:
   - .agents
+  - src
 
 # ShellCheck configuration - exclude SC2317 (unreachable command warning)
 BASH_SHELLCHECK_ARGUMENTS: --exclude=SC2317
@@ -71,7 +73,7 @@ REPOSITORY_CHECKOV_ARGUMENTS: --quiet
 # --ignore-rule-ids DS162092,DS137138: ignore specific rules:
 #   - DS162092: "Do not leave debug code in production"
 #   - DS137138: "Insecure URL" (for HTTP links that are intentional)
-REPOSITORY_DEVSKIM_ARGUMENTS: --ignore-rule-ids DS162092,DS137138 -g **/.git/**,**/.agents/**,**/pnpm-lock.yaml
+REPOSITORY_DEVSKIM_ARGUMENTS: --ignore-rule-ids DS162092,DS137138 -g **/.git/**,**/.agents/**,**/src/**,**/pnpm-lock.yaml
 
 # andytrip.xvx.cz: own -g above (MD5 in pnpm-lock.yaml package hashes is a false positive)
 REPOSITORY_DEVSKIM_FORWARD_EXCLUDED_DIRECTORIES: false

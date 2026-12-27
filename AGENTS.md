@@ -93,8 +93,12 @@ templates).
 
 - Exception: `.mega-linter.yml` is repo-specific (kept by `checkout_files`
   in the `ruzickap/andytrip.xvx.cz)` case of the run script). It skips
-  `.agents/` and generated files (`pnpm-lock.yaml`, `emdash-env.d.ts`) and
-  disables `jscpd` and `stylelint` for the EmDash template style.
+  `.agents/`, `src/` and generated files (`pnpm-lock.yaml`,
+  `emdash-env.d.ts`) and disables `jscpd` and `stylelint` for the EmDash
+  template style.
+- `src/` is kept identical to the EmDash `cloudflare:blog` template
+  (`create-emdash` of the `emdash` version in `package.json`). Don't edit it,
+  not even to fix a linter finding - MegaLinter doesn't lint or scan it.
 - Local edits to these files are **overwritten** on the next sync run.
 - To change one for all repos: edit it in `gh-repo-defaults/my-defaults/`.
 - To keep a repo-specific version: add a
