@@ -41,12 +41,6 @@ description = "Set EMDASH_ENCRYPTION_KEY from the environment as the Worker secr
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-# Comma-separated list during a key rotation (new key first)
-KEY_RE="emdash_enc_v1_[A-Za-z0-9_-]{43}"
-if [[ ! "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" =~ ^${KEY_RE}(,${KEY_RE})*$ ]]; then
-  echo "EMDASH_ENCRYPTION_KEY is not an EmDash key - generate one with: pnpm exec emdash secrets generate" >&2
-  exit 1
-fi
-printf '%s' "${EMDASH_ENCRYPTION_KEY}" |
+printf '%s' "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" |
   pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY --type secret_text --mode "${MODE:-production}"
 '''

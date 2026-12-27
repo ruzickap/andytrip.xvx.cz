@@ -205,4 +205,4 @@ password) is set on the Worker automatically by every deploy
 the production key: stored plugin secrets can't be decrypted without it.
 The preview key is also used by the local `mise run dev`.
 Generate a key only with `pnpm exec emdash secrets generate` - EmDash needs
-the `emdash_enc_v1_` format, `mise run encryption-key` rejects anything else.
+the `emdash_enc_v1_` format.
