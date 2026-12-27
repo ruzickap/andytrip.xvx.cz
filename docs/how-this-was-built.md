@@ -82,22 +82,7 @@ Done in `ruzickap/my-git-projects`, module `opentofu/cloudflare-github`
 Nothing about the site itself (Worker, D1, R2, domain) is in OpenTofu - the
 deploy creates those.
 
-## Step 2 - shared repository defaults (multi-gitter)
-
-`my-git-projects/multi-gitter/multi-gitter-run-script.sh` copied the shared
-files from `gh-repo-defaults/my-defaults/` (pull request #1 here): CI
-workflows (MegaLinter, CodeQL, commit-check, release-please, ...), linter
-configs, `SECURITY.md`, issue templates. `AGENTS.md` was generated once by
-opencode and is never overwritten.
-
-Changes made in `my-git-projects` for this repository:
-
-- MegaLinter uses the full image (`megalinter_flavor all`): the default
-  `documentation` image has no JavaScript/TypeScript linters.
-- `.mega-linter.yml` is kept repo-specific (`checkout_files`, pull request
-  ruzickap/my-git-projects#518) - see [Step 6](#step-6---linting).
-
-## Step 3 - scaffolding the EmDash site
+## Step 2 - scaffolding the EmDash site
 
 The application code comes from the official EmDash template
 `cloudflare:blog`. It was generated in a temporary directory first, so it
@@ -121,10 +106,10 @@ own), the template `AGENTS.md` (its useful rules were merged into ours), and
 editor configs `.claude/`, `.cursor/`, `.vscode/`, `.mcp.json`.
 
 `.env` with a generated `EMDASH_ENCRYPTION_KEY` was also created. Its key
-became the preview key (see [Step 7](#step-7---manual-steps-outside-git))
+became the preview key (see [Step 6](#step-6---manual-steps-outside-git))
 and the file was removed - local development now gets the key through fnox.
 
-## Step 4 - changes to the template
+## Step 3 - changes to the template
 
 | File                           | Change                                                                                                                    | Why                                                    |
 |--------------------------------|---------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------|
@@ -166,7 +151,7 @@ The GitHub environment (`preview` / `production`) adds a "View deployment"
 link to the pull request. Pull requests from forks are skipped (they get no
 secrets).
 
-## Step 5 - problems found and how they were fixed
+## Step 4 - problems found and how they were fixed
 
 ### Problem 1 - the preview returned 503
 
@@ -208,7 +193,7 @@ EmDash version as `main`) and runs the pull request migrations on it. D1
 can't export databases with FTS5 search tables, so the task exports all
 other tables and rebuilds the search index from its triggers.
 
-## Step 6 - linting
+## Step 5 - linting
 
 The full MegaLinter image found about a hundred issues, almost all in code that
 is not ours. `.mega-linter.yml` was adjusted only for this repository:
@@ -226,7 +211,7 @@ import and skill updates) - that is accepted, no exception is added.
 The link checker (lychee) fails until the first production deploy, because
 `https://andytrip.xvx.cz` does not exist before it.
 
-## Step 7 - manual steps outside git
+## Step 6 - manual steps outside git
 
 - Preview D1: migration lock taken over once (Problem 1).
 - `EMDASH_ENCRYPTION_KEY` (encrypts EmDash plugin secrets): the production
@@ -244,5 +229,5 @@ administrator.
 ## Updating from a newer EmDash template
 
 To see what a newer template changed, scaffold it again into a temporary
-directory (Step 3) and compare it with this repository, keeping the changes
-from Step 4. EmDash itself is updated by Renovate in `package.json`.
+directory (Step 2) and compare it with this repository, keeping the changes
+from Step 3. EmDash itself is updated by Renovate in `package.json`.
