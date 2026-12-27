@@ -34,3 +34,12 @@ D1="andytrip-xvx-cz"
 STATUS=$(pnpm exec emdash migrate --status --json --d1 "${D1}")
 pnpm exec emdash migrate --d1 "${D1}" --expected-target-fingerprint "$(jq -r .target.fingerprint <<< "${STATUS}")"
 '''
+
+[tasks.encryption-key]
+description = "Set EMDASH_ENCRYPTION_KEY from the environment as the Worker secret of MODE (needs Cloudflare credentials)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s' "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" |
+  pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY --type secret_text --mode "${MODE:-production}"
+'''

@@ -223,15 +223,15 @@ The link checker (lychee) fails until the first production deploy, because
 ## Step 7 - manual steps outside git
 
 - Preview D1: migration lock taken over once (Problem 1).
-- Preview Worker: `EMDASH_ENCRYPTION_KEY` set from the local `.env` with
-  `cf workers secrets update EMDASH_ENCRYPTION_KEY --mode preview`.
+- `EMDASH_ENCRYPTION_KEY` (encrypts EmDash plugin secrets): the production
+  key was generated and the preview key taken from the local `.env`; both
+  were stored in KeePassXC (group `aws-ssm-parameter-store`) and synced to
+  AWS SSM by `opentofu/aws`. `opentofu/cloudflare-github` passes them to
+  GitHub Actions secrets and `deploy.yml` sets them on the Workers.
 
-Still to do after the first production deploy:
-
-1. Finish the setup wizard on `https://andytrip.xvx.cz/_emdash/admin` - the
-   first visitor becomes the administrator.
-2. Create the production `EMDASH_ENCRYPTION_KEY`, save it to KeePassXC and
-   set it on the Worker (see [README.md](../README.md#first-deployment)).
+Still to do after the first production deploy: finish the setup wizard on
+`https://andytrip.xvx.cz/_emdash/admin` - the first visitor becomes the
+administrator.
 
 ## Updating from a newer EmDash template
 

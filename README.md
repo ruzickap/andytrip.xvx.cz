@@ -190,15 +190,13 @@ The first visitor to finish the setup wizard becomes the administrator.
 Open `/_emdash/admin` right after the first production deploy (and after
 the first preview deploy) and finish the setup.
 
-Set `EMDASH_ENCRYPTION_KEY` once per Worker - EmDash encrypts plugin
-secrets (e.g. SMTP password) with it. Keep the production value in
-KeePassXC: without it the stored plugin secrets can't be decrypted. The
-preview Worker uses the key from the local `.env`. With
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set:
-
-```bash
-# New production key - save it to KeePassXC first
-openssl rand -base64 32
-pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY
-pnpm exec cf workers secrets update EMDASH_ENCRYPTION_KEY --mode preview
-```
+`EMDASH_ENCRYPTION_KEY` (encrypts EmDash plugin secrets, e.g. an SMTP
+password) is set on the Worker automatically by every deploy
+(`mise run encryption-key`). The values live in KeePassXC (group
+`aws-ssm-parameter-store`, entries `andytrip_emdash_encryption_key_prod` /
+`_preview`), go through AWS SSM
+`/github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_*` and
+`ruzickap/my-git-projects` OpenTofu to the GitHub Actions secrets
+`EMDASH_ENCRYPTION_KEY_PROD` / `EMDASH_ENCRYPTION_KEY_PREVIEW`. Never change
+the production key: stored plugin secrets can't be decrypted without it.
+The preview key is the same as in the local `.env`.

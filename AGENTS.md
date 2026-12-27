@@ -15,6 +15,12 @@
   mise run deploy # deploy the last build (needs Cloudflare credentials)
   ```
 
+- `deploy.yml` then runs `mise run encryption-key`: sets the Worker secret
+  `EMDASH_ENCRYPTION_KEY` from the Actions secret `EMDASH_ENCRYPTION_KEY_PROD`
+  or `_PREVIEW` (managed in `my-git-projects` OpenTofu from KeePassXC via SSM,
+  never by hand). Two steps on purpose - a pull request must never get the
+  production key.
+
 - Local admin: `http://localhost:4321/_emdash/admin`. `.env` holds
   `EMDASH_ENCRYPTION_KEY` and is gitignored - never commit it.
 
