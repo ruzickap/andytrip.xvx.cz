@@ -75,6 +75,7 @@ mise run destroy-preview
 ├── emdash-env.d.ts         # generated TypeScript types of the content model
 ├── .github/workflows/      # deploy.yml (preview / production) + shared CI
 ├── docs/                   # how this repository was built and why
+├── scripts/                # longer mise tasks: copy-prod-to-preview, destroy-preview
 ├── .agents/skills/         # EmDash agent skills from the scaffolder
 └── AGENTS.md               # notes for AI agents working on this repository
 ```
