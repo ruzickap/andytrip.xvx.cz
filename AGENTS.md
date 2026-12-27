@@ -35,10 +35,12 @@
   deploys production `andytrip-xvx-cz` to `https://andytrip.xvx.cz`. The
   token is passed only to the deploy step.
 
-- The preview D1 is shared by all pull requests and each preview deploy
-  migrates it. After a PR with an EmDash upgrade is merged, rebase other
-  open PRs onto `main`: older EmDash refuses to migrate a database that has
-  newer migrations, so their `deploy` check fails.
+- The preview D1 and R2 are replaced with a copy of production on every
+  preview deploy (`mise run copy-prod-to-preview`, `deploy.yml`). It keeps
+  preview passkeys by email, then runs the PR migrations on the copy. D1
+  export can't handle FTS5 tables, so the task exports the other tables and
+  rebuilds the search index from the FTS insert triggers. Never make it
+  write to production.
 
 - `cloudflare.config.ts` switches Worker, D1, R2 and `EMDASH_SITE_URL` by
   `--mode preview`. Do not add `LOADER` (Worker Loader) or `sandboxRunner`:

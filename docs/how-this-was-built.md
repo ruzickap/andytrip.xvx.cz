@@ -148,10 +148,11 @@ The config is a function of the build mode:
   account's workers.dev subdomain, read from the Cloudflare API)
 
 Each has its own D1 and R2, so testing on the preview never touches
-production content. `EMDASH_SITE_URL` tells EmDash its public address - the
-setup wizard and passkeys (password-less login keys) are bound to it. It is
-left out for local `mise run dev`, otherwise local login would be bound to
-the production domain.
+production content - every preview deploy copies production into the
+preview (`mise run copy-prod-to-preview`). `EMDASH_SITE_URL` tells EmDash
+its public address - the setup wizard and passkeys (password-less login
+keys) are bound to it. It is left out for local `mise run dev`, otherwise
+local login would be bound to the production domain.
 
 ### The deploy workflow (`deploy.yml`)
 
@@ -199,9 +200,13 @@ on `localhost`. The task was removed - use `mise run dev` locally.
 
 ### Problem 4 - the shared preview database
 
-All pull requests deploy to the same preview Worker and database. After an
-EmDash upgrade is merged, rebase other open pull requests, otherwise their
-older EmDash refuses to migrate the newer database.
+All pull requests deploy to the same preview Worker and database. A pull
+request with an older EmDash could not migrate a database already migrated
+by a newer one. Fixed by `mise run copy-prod-to-preview`: every preview
+deploy replaces the preview D1 and R2 with a copy of production (the same
+EmDash version as `main`) and runs the pull request migrations on it. D1
+can't export databases with FTS5 search tables, so the task exports all
+other tables and rebuilds the search index from its triggers.
 
 ## Step 6 - linting
 

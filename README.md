@@ -5,9 +5,9 @@ Cloudflare Workers with D1 and R2 (Workers Free plan).
 
 - Production: <https://andytrip.xvx.cz> (deployed on push to `main`)
 - Preview: <https://andytrip-xvx-cz-preview.mylabs.workers.dev> (deployed
-  from every pull request, shared by all pull requests - after an EmDash
-  upgrade is merged, rebase other open pull requests onto `main`, otherwise
-  their preview deploy fails on the newer database migrations)
+  from every pull request, shared by all pull requests; every deploy
+  replaces its content with a copy of production - see
+  [Preview content](#preview-content))
 - Admin: `/_emdash/admin` on each of them
 
 How the repository was set up and why: [docs/how-this-was-built.md](docs/how-this-was-built.md).
@@ -90,7 +90,8 @@ and is edited in the admin.
 
 Production and preview are two separate Cloudflare Workers built from the
 same code. Each has its own database (D1), media storage (R2) and admin, so
-testing on the preview never touches the production content.
+testing on the preview never touches the production content - the preview
+only gets a copy of it.
 
 ### Production - <https://andytrip.xvx.cz>
 
@@ -152,15 +153,18 @@ flowchart TB
 
   subgraph prev["Cloudflare - https://andytrip-xvx-cz-preview.mylabs.workers.dev"]
     worker["Worker andytrip-xvx-cz-preview<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
-    d1[("D1 andytrip-xvx-cz-preview<br/>test content")]
-    r2[("R2 andytrip-xvx-cz-preview-media<br/>test photos, uploads")]
+    d1[("D1 andytrip-xvx-cz-preview<br/>copy of production")]
+    r2[("R2 andytrip-xvx-cz-preview-media<br/>copy of production media")]
     kv[("KV SESSION<br/>login sessions")]
     room["Durable Object EmDashRoom<br/>co-editing"]
     cron["Cron * * * * *<br/>scheduled publishing"]
   end
 
+  prodData[("Production D1 andytrip-xvx-cz<br/>R2 andytrip-xvx-cz-media")]
+
   editor -- "test a pull request" --> worker
   ci -- "cf deploy + emdash migrate" --> worker
+  prodData -. "mise run copy-prod-to-preview<br/>(read-only copy on every deploy)" .-> d1 & r2
   cron --> worker
   worker --- d1 & r2 & kv & room
 
@@ -169,11 +173,13 @@ flowchart TB
   classDef app fill:#fbad41,stroke:#c2410c,color:#000
   classDef data fill:#fde68a,stroke:#b45309,color:#000
   classDef extra fill:#e5e7eb,stroke:#6b7280,color:#000
+  classDef prodSource fill:#f38020,stroke:#c2410c,color:#fff
 
   class editor user
   class ci deploy
   class worker app
   class d1,r2,kv data
+  class prodData prodSource
   class room,cron extra
 
   style prev fill:#fef3c7,stroke:#fbad41,color:#000
@@ -196,6 +202,25 @@ Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
 - The preview is shared by all pull requests - the last deployed one wins.
 - `mise run dev` runs the same Worker locally with local D1, R2 and KV in
   `.cloudflare/state/` (see [Local development](#local-development)).
+
+### Preview content
+
+Every preview deploy replaces the preview content with a copy of production
+(`mise run copy-prod-to-preview`, skipped until production exists):
+
+- D1: all tables are copied, then the migrations of the pull request run on
+  top - an EmDash upgrade is tested on the real production data.
+- R2: media that differ are copied, media missing in production are deleted.
+- Production is only read. Changes made in the preview admin are lost on
+  the next preview deploy.
+- Login: production passkeys work only on `andytrip.xvx.cz`. Passkeys
+  registered on the preview are kept for users with the same email, so
+  register one in the preview admin once (`mise run destroy-preview` removes
+  them).
+- Plugin secrets (e.g. SMTP password) are encrypted with the production key
+  and can't be read on the preview.
+- The production export briefly blocks production database queries (a few
+  seconds for a small blog).
 
 ## First deployment
 
