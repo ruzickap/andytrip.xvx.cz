@@ -8,12 +8,10 @@ export const GET: APIRoute = async ({ site, url }) => {
 	const siteUrl = site ?? new URL(url.origin);
 	const { siteTitle, siteTagline } = resolveBlogSiteIdentity(await getSiteSettings());
 
-	const { entries: posts, error } = await getEmDashCollection("posts", {
+	const { entries: posts } = await getEmDashCollection("posts", {
 		orderBy: { published_at: "desc" },
 		limit: 20,
 	});
-	// A failed query returns no entries - don't publish an empty, cached feed
-	if (error) throw error;
 
 	const items = posts
 		.map((post) => {

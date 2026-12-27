@@ -105,7 +105,6 @@ gets the key through fnox.
 | `.github/workflows/deploy.yml` | new: build, deploy, encryption key and preview content through mise                                                                                                         | preview for pull requests, production on `main`        |
 | `pnpm-workspace.yaml`          | `overrides` for 4 packages                                                                                                                                                  | see [Problem 2](#problem-2---vulnerable-dependencies)  |
 | `.prettierrc.json`             | new: tabs, width 100                                                                                                                                                        | the template style, so Prettier does not reformat it   |
-| `src/pages/*`                  | query errors are thrown, home "View all" link                                                                                                                               | bugs found by the Copilot review                       |
 | `README.md`, `AGENTS.md`       | rewritten                                                                                                                                                                   | how to use and change the site                         |
 
 ### Production and preview (`cloudflare.config.ts`)
@@ -190,8 +189,9 @@ other tables and rebuilds the search index from its triggers.
 The full MegaLinter image found about a hundred issues, almost all in code that
 is not ours. `.mega-linter.yml` was adjusted only for this repository:
 
-- skip `.agents/` (agent skill docs shipped by the scaffolder) and generated
-  files (`pnpm-lock.yaml`, `emdash-env.d.ts`)
+- skip `.agents/` (agent skill docs shipped by the scaffolder), `src/` (kept
+  identical to the EmDash template) and generated files (`pnpm-lock.yaml`,
+  `emdash-env.d.ts`)
 - disable `jscpd` (copy-paste detector) and `stylelint`: the template
   repeats markup on purpose and uses its own CSS style
 - disable `ts-standard`: TypeScript is formatted by Prettier instead
