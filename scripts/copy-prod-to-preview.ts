@@ -1,0 +1,274 @@
+// Clone the production D1 and R2 media into the preview, then apply the pull request migrations.
+// Production is only read. Run with `mise run copy-prod-to-preview` (needs a MODE=preview build
+// and CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID).
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// Must match the names in cloudflare.config.ts
+const SRC = "andytrip-xvx-cz";
+const DST = "andytrip-xvx-cz-preview";
+
+type Row = Record<string, unknown>;
+type SchemaObject = { name: string; type: string; tbl_name: string; sql: string };
+type Edge = { child: string; parent: string };
+type R2Object = { key: string; etag: string; http_metadata?: { contentType?: string } };
+
+const tmp = mkdtempSync(join(tmpdir(), "copy-prod-to-preview-"));
+
+/** Runs `pnpm exec <args>` and returns stdout and stderr; throws on a non-zero exit. */
+function exec(args: string[]): { stdout: string; stderr: string } {
+	const result = spawnSync("pnpm", ["exec", ...args], { encoding: "utf8", maxBuffer: 1 << 30 });
+	if (result.status !== 0) {
+		throw new Error(
+			`pnpm exec ${args.slice(0, 4).join(" ")} failed:\n${result.stderr}${result.stdout}`,
+		);
+	}
+	return { stdout: result.stdout, stderr: result.stderr };
+}
+
+/** Runs a `cf` command and parses its JSON output. */
+function cf<T>(...args: string[]): T {
+	return JSON.parse(exec(["cf", ...args]).stdout) as T;
+}
+
+/** Runs a `wrangler` command with its output shown in the log. */
+function wrangler(...args: string[]): void {
+	execFileSync("pnpm", ["exec", "wrangler", ...args], {
+		stdio: "inherit",
+		env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
+	});
+}
+
+function query<T = Row>(d1Uuid: string, sql: string): T[] {
+	return cf<{ results: T[] }[]>("d1", "query", d1Uuid, "--body", JSON.stringify({ sql }))[0]
+		.results;
+}
+
+function d1Uuid(name: string): string | undefined {
+	return cf<{ uuid: string; name: string }[]>("d1", "list", "--name", name).find(
+		(db) => db.name === name,
+	)?.uuid;
+}
+
+const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV'`;
+const FTS = `SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL%'`;
+
+/** Regular tables: no internal, FTS or FTS shadow tables (those come with their FTS table). */
+function tables(d1: string): string[] {
+	return query<{ name: string }>(
+		d1,
+		`SELECT name FROM sqlite_master t WHERE type = 'table' AND ${SKIP} AND sql NOT LIKE 'CREATE VIRTUAL%'
+		 AND NOT EXISTS (SELECT 1 FROM (${FTS}) v WHERE t.name LIKE v.name || '\\_%' ESCAPE '\\')`,
+	).map((row) => row.name);
+}
+
+/** Drop order: tables no remaining table references go first; a foreign key cycle keeps its order. */
+function dropOrder(names: string[], edges: Edge[]): string[] {
+	const order: string[] = [];
+	let rest = [...names];
+	while (rest.length > 0) {
+		const free = rest.filter(
+			(table) => !edges.some((e) => e.parent === table && rest.includes(e.child)),
+		);
+		const next = free.length > 0 ? free : rest;
+		order.push(...next);
+		rest = rest.filter((table) => !next.includes(table));
+	}
+	return order;
+}
+
+/** Fills each FTS table with the statement of its AFTER INSERT trigger (NEW.<column> -> <column>). */
+function ftsFill(triggers: SchemaObject[], ftsTables: Set<string>): string[] {
+	const pattern =
+		/AFTER INSERT ON "?(\w+)"?\s+(?:WHEN\s+([\s\S]*?)\s+)?BEGIN\s+INSERT OR REPLACE INTO "?(\w+)"?\s*\(([^)]*)\)\s*VALUES\s*\(([\s\S]*)\);\s*END\s*$/;
+	return triggers.flatMap(({ sql }) => {
+		const match = pattern.exec(sql);
+		if (!match || !ftsTables.has(match[3])) return [];
+		const [, table, when = "1", fts, columns, values] = match;
+		const unNew = (s: string) => s.replace(/\bNEW\./g, "");
+		return [
+			`INSERT INTO "${fts}"(${columns}) SELECT ${unNew(values)} FROM "${table}" WHERE ${unNew(when)};`,
+		];
+	});
+}
+
+/** Lists R2 objects (key, etag, content type), without EmDash JSON backups of the site. */
+function listObjects(bucket: string): Map<string, { etag: string; type: string }> {
+	const objects = new Map<string, { etag: string; type: string }>();
+	let cursor: string | undefined;
+	do {
+		const { stdout, stderr } = exec([
+			"cf",
+			"r2",
+			"objects",
+			"list",
+			"--bucket-name",
+			bucket,
+			"--per-page",
+			"1000",
+			...(cursor ? ["--cursor", cursor] : []),
+		]);
+		for (const object of JSON.parse(stdout) as R2Object[]) {
+			if (object.key.startsWith("backups/")) continue;
+			objects.set(object.key, {
+				etag: object.etag,
+				type: object.http_metadata?.contentType ?? "application/octet-stream",
+			});
+		}
+		// The pagination cursor is only printed on stderr
+		const info = /^result_info: (.*)$/m.exec(stderr);
+		const page = info ? (JSON.parse(info[1]) as { is_truncated?: boolean; cursor?: string }) : {};
+		cursor = page.is_truncated ? page.cursor : undefined;
+	} while (cursor);
+	return objects;
+}
+
+function copyDatabase(srcD1: string, dstD1: string): void {
+	// Preview passkeys are bound to the preview domain: keep them for users with the same email in production
+	const credentialColumns = query<{ name: string }>(
+		dstD1,
+		"SELECT name FROM pragma_table_info('credentials')",
+	).map((row) => row.name);
+	const passkeys = query<Record<string, string>>(
+		dstD1,
+		`SELECT ${credentialColumns.map((c) => `quote(c."${c}") AS "${c}"`).join(", ")}, quote(u.email) AS email
+		 FROM credentials c JOIN users u ON u.id = c.user_id`,
+	);
+
+	// D1 export can't handle FTS5 virtual tables: export the other tables, recreate the search index from its triggers
+	const sourceTables = tables(srcD1);
+	const ddl = query<SchemaObject>(
+		srcD1,
+		`SELECT name, type, tbl_name, sql FROM sqlite_master
+		 WHERE sql IS NOT NULL AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
+	);
+	const dataFile = join(tmp, "data.sql");
+	wrangler(
+		"d1",
+		"export",
+		SRC,
+		"--remote",
+		"--output",
+		dataFile,
+		...sourceTables.map((t) => `--table=${t}`),
+	);
+	const data = readFileSync(dataFile, "utf8").split("\n");
+
+	// Dropping a table checks its foreign keys, so drop referencing tables first. One query per table:
+	// D1 allows pragma_foreign_key_list() only with a literal table name.
+	const previewTables = tables(dstD1);
+	const edges = previewTables.flatMap((table) =>
+		query<Edge>(
+			dstD1,
+			`SELECT '${table}' AS child, "table" AS parent FROM pragma_foreign_key_list('${table}') WHERE "table" <> '${table}'`,
+		),
+	);
+	const previewObjects = query<{ type: string; name: string }>(
+		dstD1,
+		`SELECT type, name FROM sqlite_master WHERE ${SKIP} AND (type IN ('trigger', 'view') OR sql LIKE 'CREATE VIRTUAL%')
+		 ORDER BY type = 'table'`,
+	);
+
+	const ftsTables = ddl.filter((o) => o.type === "table");
+	const clone = [
+		"PRAGMA defer_foreign_keys = TRUE;",
+		...previewObjects.map((o) => `DROP ${o.type.toUpperCase()} IF EXISTS "${o.name}";`),
+		...dropOrder(previewTables, edges).map((table) => `DROP TABLE IF EXISTS "${table}";`),
+		// Tables first, then data: the export creates them alphabetically, before tables they reference
+		...data.filter((line) => line.startsWith("CREATE TABLE ")),
+		...data.filter(
+			(line) =>
+				line && !line.startsWith("CREATE TABLE ") && !line.startsWith("PRAGMA defer_foreign_keys"),
+		),
+		...ftsTables.map((o) => `${o.sql};`),
+		...ftsFill(
+			ddl.filter((o) => o.type === "trigger"),
+			new Set(ftsTables.map((o) => o.name)),
+		),
+		...ddl.filter((o) => o.type === "index" || o.type === "view").map((o) => `${o.sql};`),
+		...ddl.filter((o) => o.type === "trigger").map((o) => `${o.sql};`),
+	];
+	const cloneFile = join(tmp, "clone.sql");
+	writeFileSync(cloneFile, `${clone.join("\n")}\n`);
+	wrangler("d1", "execute", DST, "--remote", "--yes", "--file", cloneFile);
+
+	// The copy has the production schema - apply the migrations of this pull request on top
+	execFileSync("mise", ["run", "migrate"], {
+		stdio: "inherit",
+		env: { ...process.env, MODE: "preview" },
+	});
+
+	if (passkeys.length > 0) {
+		const passkeysFile = join(tmp, "passkeys.sql");
+		const statements = passkeys.map(({ email, ...credential }) => {
+			const columns = Object.keys(credential);
+			const values = columns.map((c) => (c === "user_id" ? "u.id" : credential[c]));
+			return `INSERT OR IGNORE INTO credentials (${columns.map((c) => `"${c}"`).join(", ")})
+				SELECT ${values.join(", ")} FROM users u WHERE u.email = ${email};`;
+		});
+		writeFileSync(passkeysFile, `${statements.join("\n")}\n`);
+		wrangler("d1", "execute", DST, "--remote", "--yes", "--file", passkeysFile);
+	}
+}
+
+function copyMedia(): void {
+	// R2 has no copy between buckets in the API: download and upload what differs, delete the rest
+	const source = listObjects(`${SRC}-media`);
+	const preview = listObjects(`${DST}-media`);
+	const objectFile = join(tmp, "object");
+	for (const [key, { etag, type }] of source) {
+		if (preview.get(key)?.etag === etag) continue;
+		const body = execFileSync(
+			"pnpm",
+			["exec", "cf", "r2", "objects", "get", key, "--bucket-name", `${SRC}-media`],
+			{
+				maxBuffer: 1 << 30,
+			},
+		);
+		writeFileSync(objectFile, body);
+		exec([
+			"cf",
+			"r2",
+			"objects",
+			"put",
+			key,
+			"--bucket-name",
+			`${DST}-media`,
+			"--content-type",
+			type,
+			"--file",
+			objectFile,
+		]);
+	}
+	const stale = [...preview.keys()].filter((key) => !source.has(key));
+	for (let i = 0; i < stale.length; i += 1000) {
+		exec([
+			"cf",
+			"r2",
+			"objects",
+			"bulk-delete",
+			"--bucket-name",
+			`${DST}-media`,
+			"--force",
+			"--body",
+			JSON.stringify(stale.slice(i, i + 1000)),
+		]);
+	}
+	console.log(`Media: ${source.size} in production, ${stale.length} deleted from the preview`);
+}
+
+try {
+	const srcD1 = d1Uuid(SRC);
+	if (!srcD1) {
+		console.log(`Production database ${SRC} does not exist yet - nothing to copy`);
+	} else {
+		const dstD1 = d1Uuid(DST);
+		if (!dstD1) throw new Error(`Preview database ${DST} not found - deploy the preview first`);
+		copyDatabase(srcD1, dstD1);
+		copyMedia();
+	}
+} finally {
+	rmSync(tmp, { recursive: true, force: true });
+}

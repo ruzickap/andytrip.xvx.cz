@@ -52,4 +52,4 @@ run = "scripts/destroy-preview.sh"
 
 [tasks.copy-prod-to-preview]
 description = "Replace the preview D1 and R2 media with a copy of production, keep preview passkeys, apply the pull request migrations (needs a MODE=preview build and Cloudflare credentials)"
-run = "scripts/copy-prod-to-preview.sh"
+run = "node scripts/copy-prod-to-preview.ts"

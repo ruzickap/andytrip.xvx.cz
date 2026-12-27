@@ -42,9 +42,12 @@
   rebuilds the search index from the FTS insert triggers. Never make it
   write to production.
 
-- Longer mise tasks live in `scripts/` (`copy-prod-to-preview.sh`,
-  `destroy-preview.sh`); `mise.toml` only calls them. mise runs them from
-  the repository root. Keep them passing `shellcheck` and `shfmt`.
+- Longer mise tasks live in `scripts/`; `mise.toml` only calls them. mise
+  runs them from the repository root.
+  - `copy-prod-to-preview.ts` is TypeScript run directly by Node.js (type
+    stripping, so only erasable syntax - no `enum` or `namespace`). It is
+    in `tsconfig.json`, so `pnpm run typecheck` checks it.
+  - `destroy-preview.sh` must pass `shellcheck` and `shfmt`.
 
 - `cloudflare.config.ts` switches Worker, D1, R2 and `EMDASH_SITE_URL` by
   `--mode preview`. Do not add `LOADER` (Worker Loader) or `sandboxRunner`:
