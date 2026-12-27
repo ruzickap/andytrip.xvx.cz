@@ -64,7 +64,7 @@ repository (`mise run destroy-preview`, `mise run destroy-production`), see
 ├── astro.config.mjs        # Astro + EmDash: D1 database, R2 media, migrations
 ├── cloudflare.config.ts    # Workers, D1, R2, domains; production / preview
 ├── mise.toml               # tools (Node.js, pnpm, fnox) and tasks (dev, build, ...)
-├── fnox.toml               # local EMDASH_ENCRYPTION_KEY from AWS SSM (mise run dev)
+├── fnox.toml               # local secrets from AWS SSM: encryption keys, Cloudflare token
 ├── package.json            # dependencies (pnpm-lock.yaml)
 ├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
 ├── emdash-env.d.ts         # generated TypeScript types of the content model

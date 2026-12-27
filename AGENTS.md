@@ -29,6 +29,11 @@
   not set yet. Don't add a `.env` with the key. Generate keys only with
   `pnpm exec emdash secrets generate` (`emdash_enc_v1_` format).
 
+- `fnox.toml` also has the Cloudflare token, account ID and production key
+  for local deploys (stored in SSM by `opentofu/cloudflare-github` in
+  `ruzickap/my-git-projects`). They are `env = false`, so `fnox exec` (dev)
+  never gets them - read them with `fnox get` / `fnox export <KEY>`.
+
 - `.github/workflows/deploy.yml` is repo-specific (not synced): pull requests
   deploy the shared preview Worker `andytrip-xvx-cz-preview` to
   `https://andytrip-xvx-cz-preview.mylabs.workers.dev`, push to `main`

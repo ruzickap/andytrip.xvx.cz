@@ -24,21 +24,16 @@ Run everything from the repository root.
    mise install
    ```
 
-2. Export the andytrip Cloudflare token. It is created by OpenTofu in
-   `ruzickap/my-git-projects` (`opentofu/cloudflare-github`), the same token
-   GitHub Actions uses:
+2. Export the andytrip Cloudflare token - the same one GitHub Actions
+   uses. OpenTofu in `ruzickap/my-git-projects` (`opentofu/cloudflare-github`)
+   stores it in AWS SSM and fnox (`fnox.toml`) reads it from there, so the
+   AWS profile `my-aws` must work:
 
    ```bash
-   TOKEN_JSON=$(cd ~/git/my-git-projects/opentofu/cloudflare-github &&
-     mise exec -- fnox exec -- tofu state pull |
-     jq '.resources[] | select(.type == "cloudflare_account_token" and .name == "andytrip_xvx_cz") | .instances[0].attributes')
-   CLOUDFLARE_ACCOUNT_ID=$(jq -r .account_id <<< "${TOKEN_JSON}")
-   CLOUDFLARE_API_TOKEN=$(jq -r .value <<< "${TOKEN_JSON}")
-   export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+   eval "$(mise exec -- fnox export --format shell CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN)"
    ```
 
-3. The encryption keys come from AWS SSM, so the AWS profile `my-aws` must
-   work (`aws sts get-caller-identity --profile my-aws`).
+   The encryption keys below come from AWS SSM through fnox too.
 
 ## Preview
 
@@ -49,8 +44,7 @@ export MODE=preview
 mise run build
 # cf deploy, then the database migrations (mise run migrate)
 mise run deploy
-# EMDASH_ENCRYPTION_KEY (preview key) from AWS SSM through fnox.toml
-mise exec -- fnox exec -- mise run encryption-key
+EMDASH_ENCRYPTION_KEY=$(mise exec -- fnox get EMDASH_ENCRYPTION_KEY) mise run encryption-key
 # Replace the preview content with a copy of production (skipped until production exists)
 mise run copy-prod-to-preview
 ```
@@ -90,12 +84,7 @@ git pull
 export MODE=production
 mise run build
 mise run deploy
-EMDASH_ENCRYPTION_KEY=$(aws ssm get-parameter --profile my-aws --region eu-central-1 \
-  --name /github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_PROD \
-  --with-decryption --query Parameter.Value --output text)
-export EMDASH_ENCRYPTION_KEY
-mise run encryption-key
-unset EMDASH_ENCRYPTION_KEY
+EMDASH_ENCRYPTION_KEY=$(mise exec -- fnox get EMDASH_ENCRYPTION_KEY_PROD) mise run encryption-key
 ```
 
 After the first deploy open <https://andytrip.xvx.cz/_emdash/admin> right
