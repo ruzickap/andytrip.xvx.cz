@@ -47,7 +47,8 @@
   - `copy-prod-to-preview.ts` is TypeScript run directly by Node.js (type
     stripping, so only erasable syntax - no `enum` or `namespace`). It is
     in `tsconfig.json`, so `pnpm run typecheck` checks it.
-  - `destroy-preview.sh` must pass `shellcheck` and `shfmt`.
+  - `destroy.sh preview|production` (`destroy-preview`, `destroy-production`)
+    must pass `shellcheck` and `shfmt`.
 
 - `cloudflare.config.ts` switches Worker, D1, R2 and `EMDASH_SITE_URL` by
   `--mode preview`. Do not add `LOADER` (Worker Loader) or `sandboxRunner`:

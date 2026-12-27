@@ -48,7 +48,12 @@ printf '%s' "${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY is not set}" |
 [tasks.destroy-preview]
 description = "Delete the preview Worker, D1, R2 (with all media) and KV from Cloudflare - the next pull request deploy recreates them (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
 confirm = "Delete the preview andytrip-xvx-cz-preview (Worker, D1, R2 with all media, KV) from Cloudflare?"
-run = "scripts/destroy-preview.sh"
+run = "scripts/destroy.sh preview"
+
+[tasks.destroy-production]
+description = "Delete the production Worker, D1, R2 (with all media) and KV from Cloudflare - all content is lost (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
+confirm = "Delete PRODUCTION andytrip.xvx.cz (Worker, D1, R2 with all media, KV) from Cloudflare? All content is lost for good."
+run = "scripts/destroy.sh production"
 
 [tasks.copy-prod-to-preview]
 description = "Replace the preview D1 and R2 media with a copy of production, keep preview passkeys, apply the pull request migrations (needs a MODE=preview build and Cloudflare credentials)"

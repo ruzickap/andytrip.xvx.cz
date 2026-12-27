@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Must match the preview names in cloudflare.config.ts; the deploy names the KV namespace <worker>-session
-NAME="andytrip-xvx-cz-preview"
+# Usage: scripts/destroy.sh preview|production
+# Must match the names in cloudflare.config.ts; the deploy names the KV namespace <worker>-session
+case "${1:-}" in
+  preview) NAME="andytrip-xvx-cz-preview" ;;
+  production) NAME="andytrip-xvx-cz" ;;
+  *)
+    echo "Usage: ${0} preview|production" >&2
+    exit 1
+    ;;
+esac
 cf() { pnpm exec cf "$@"; }
 
 # The Worker delete also removes its secrets and Durable Object namespace
