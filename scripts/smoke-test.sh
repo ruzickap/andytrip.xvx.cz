@@ -8,8 +8,9 @@ FAILED=0
 
 check() {
   local CODE
-  # On a network error curl prints 000 and the error, and the check fails instead of the script
-  CODE=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "${URL}${1}" || true)
+  # A failed transfer (refused, timeout, truncated body) fails the check, not the whole script
+  CODE=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "${URL}${1}") ||
+    CODE="curl exit ${?}"
   if [[ "${CODE}" == "${2}" ]]; then
     echo "OK   ${CODE} ${1}"
   else

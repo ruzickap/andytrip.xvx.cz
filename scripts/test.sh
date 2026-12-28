@@ -10,7 +10,7 @@ preview() { pnpm exec astro preview --mode "${MODE:-production}" --port "${PORT}
 # Not curl --retry: it honors the 60 s Retry-After of EmDash's "migrations pending" 503
 wait_ready() {
   for _ in {1..30}; do
-    curl --silent --output /dev/null "http://localhost:${PORT}/" && return
+    curl --silent --output /dev/null --max-time 5 "http://localhost:${PORT}/" && return
     sleep 1
   done
   echo "Preview server did not start" >&2
