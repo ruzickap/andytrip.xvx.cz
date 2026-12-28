@@ -18,6 +18,15 @@ description = "Build the Worker (MODE=preview builds the preview Worker)"
 depends = ["install"]
 run = "pnpm exec astro build --mode ${MODE:-production}"
 
+[tasks.test]
+description = "Typecheck, build and smoke test the site on a throwaway local D1 seeded from seed/seed.json (no Cloudflare credentials)"
+depends = ["build"]
+run = ["pnpm run typecheck", "scripts/test.sh"]
+
+[tasks.smoke-test]
+description = "Check HTTP status codes of the main pages of a running site: mise run smoke-test <BASE_URL>"
+run = "scripts/smoke-test.sh"
+
 [tasks.deploy]
 description = "Deploy the last build to Cloudflare, then migrate D1 (needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)"
 run = "pnpm exec cf deploy --prebuilt --mode ${MODE:-production}"

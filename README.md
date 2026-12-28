@@ -34,6 +34,8 @@ Other tasks:
 
 ```bash
 mise run build # production build (MODE=preview for the preview Worker)
+mise run test  # typecheck, build, smoke test on a local D1 seeded from seed/
+mise run smoke-test https://andytrip.xvx.cz # check a running site
 ```
 
 To create or delete the preview or production by hand from the local
@@ -44,36 +46,37 @@ repository (`mise run destroy-preview`, `mise run destroy-production`), see
 
 ```text
 .
+├── .agents/skills/         # EmDash agent skills from the scaffolder
+├── .github/workflows/      # deploy.yml (preview / production) + shared CI
+├── docs/                   # how it was built, create and delete environments
+├── scripts/                # longer mise tasks: copy-prod-to-preview, destroy-*,
+│                           # test (local smoke test), smoke-test
+├── seed/seed.json          # content model (collections, fields, taxonomies,
+│                           # menus) and sample content for the setup wizard
 ├── src/
-│   ├── pages/              # routes, all server-rendered from D1
-│   │   ├── index.astro     # home: featured post + latest posts
-│   │   ├── posts/          # post list (/posts) and post detail (/posts/<slug>)
-│   │   ├── pages/          # static pages (/pages/<slug>)
-│   │   ├── category/       # posts in a category (/category/<slug>)
-│   │   ├── tag/            # posts with a tag (/tag/<slug>)
-│   │   ├── search.astro    # full-text search (/search)
-│   │   ├── rss.xml.ts      # RSS feed (/rss.xml)
-│   │   └── 404.astro       # not found page
-│   ├── layouts/Base.astro  # page frame: header, menus, footer, SEO
 │   ├── components/         # PostCard, Byline, Pagination
+│   ├── layouts/Base.astro  # page frame: header, menus, footer, SEO
+│   ├── pages/              # routes, all server-rendered from D1
+│   │   ├── category/       # posts in a category (/category/<slug>)
+│   │   ├── pages/          # static pages (/pages/<slug>)
+│   │   ├── posts/          # post list (/posts) and post detail (/posts/<slug>)
+│   │   ├── tag/            # posts with a tag (/tag/<slug>)
+│   │   ├── 404.astro       # not found page
+│   │   ├── index.astro     # home: featured post + latest posts
+│   │   ├── rss.xml.ts      # RSS feed (/rss.xml)
+│   │   └── search.astro    # full-text search (/search)
 │   ├── styles/             # design tokens, theme and article (prose) CSS
 │   ├── utils/              # date locale, reading time, site title
 │   ├── live.config.ts      # EmDash content loader (boilerplate)
 │   └── worker.ts           # Cloudflare Worker entry point (EmDash)
-├── seed/seed.json          # content model (collections, fields, taxonomies,
-│                           # menus) and sample content for the setup wizard
+├── AGENTS.md               # notes for AI agents working on this repository
 ├── astro.config.mjs        # Astro + EmDash: D1 database, R2 media, migrations
 ├── cloudflare.config.ts    # Workers, D1, R2, domains; production / preview
-├── mise.toml               # tools (Node.js, pnpm, fnox) and tasks (dev, build, ...)
-├── fnox.toml               # local secrets from AWS SSM: encryption keys, Cloudflare token
-├── package.json            # dependencies (pnpm-lock.yaml)
-├── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
 ├── emdash-env.d.ts         # generated TypeScript types of the content model
-├── .github/workflows/      # deploy.yml (preview / production) + shared CI
-├── docs/                   # how it was built, create and delete environments
-├── scripts/                # longer mise tasks: copy-prod-to-preview, destroy-*
-├── .agents/skills/         # EmDash agent skills from the scaffolder
-└── AGENTS.md               # notes for AI agents working on this repository
+├── fnox.toml               # local secrets from AWS SSM: encryption keys, Cloudflare token
+├── mise.toml               # tools (Node.js, pnpm, fnox) and tasks (dev, build, ...)
+├── package.json            # dependencies (pnpm-lock.yaml)
+└── pnpm-workspace.yaml     # pnpm supply-chain hardening and overrides
 ```
 
 Generated locally and gitignored: `node_modules/`, `.astro/`,

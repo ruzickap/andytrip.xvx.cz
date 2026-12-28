@@ -1,0 +1,2 @@
+# Cloudflare dashboard needs a login and returns 403 to link checkers
+^https://dash\.cloudflare\.com/
