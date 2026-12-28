@@ -20,6 +20,11 @@ cleanup() {
   preview stop > /dev/null 2>&1 || true
   rm -rf "${PERSIST_STATE_DIR}"
 }
+# Astro allows one preview per project; the cleanup would stop a preview started by hand
+if grep -q "Preview server running" <<< "$(pnpm exec astro preview status 2>&1)"; then
+  echo "An astro preview is already running, stop it first: pnpm exec astro preview stop" >&2
+  exit 1
+fi
 trap cleanup EXIT
 
 # The first request creates the local D1 file; seeding also applies the EmDash migrations
@@ -35,5 +40,6 @@ pnpm exec emdash seed seed/seed.json --database "${DB}" --skip-media
 
 preview --background
 wait_ready
+# Slugs of the sample content in seed/seed.json - update them when the seed changes
 scripts/smoke-test.sh "http://localhost:${PORT}" \
   /posts/notes-on-simplicity /pages/about /category/development /tag/webdev
