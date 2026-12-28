@@ -2,7 +2,7 @@
 fnox = "1.54.0"
 node = "26.15.1"
 # Keep in sync with "packageManager" in package.json
-pnpm = "11.9.0"
+pnpm = "12.31.0"
 
 [tasks.install]
 description = "Install dependencies from pnpm-lock.yaml"
