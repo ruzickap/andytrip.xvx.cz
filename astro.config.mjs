@@ -2,7 +2,6 @@ import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
 import { d1, r2 } from "@emdash-cms/cloudflare";
 import { embedsPlugin } from "@emdash-cms/plugin-embeds";
-import { formsPlugin } from "@emdash-cms/plugin-forms";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 import { Features } from "lightningcss";
@@ -38,7 +37,7 @@ export default defineConfig({
 			// Free plan 10 ms CPU limit kills migrations run by the Worker and leaves the lock held,
 			// so deployed Workers only check; `mise run migrate` applies them after `cf deploy`
 			migrations: { runtime: "check", dev: "auto" },
-			plugins: [embedsPlugin(), formsPlugin()],
+			plugins: [embedsPlugin()],
 		}),
 	],
 	fonts: [
