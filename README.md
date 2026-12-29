@@ -33,8 +33,8 @@ profile `my-aws`.
 Other tasks:
 
 ```bash
-mise run build # production build (MODE=preview for the preview Worker)
-mise run test  # typecheck, build, smoke test on a local D1 seeded from seed/
+mise run build                              # production build (MODE=preview for the preview Worker)
+mise run test                               # typecheck, build, smoke test on a local D1 seeded from seed/
 mise run smoke-test https://andytrip.xvx.cz # check a running site
 ```
 
@@ -185,14 +185,14 @@ flowchart TB
 
 Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
 
-| Object                                                  | Link                                                                                                                          |
-|---------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Worker `andytrip-xvx-cz-preview` (logs, settings)       | [andytrip-xvx-cz-preview](https://dash.cloudflare.com/?to=/:account/workers/services/view/andytrip-xvx-cz-preview/production) |
-| D1 `andytrip-xvx-cz-preview`                            | [D1 databases](https://dash.cloudflare.com/?to=/:account/workers/d1)                                                          |
-| R2 `andytrip-xvx-cz-preview-media`                      | [andytrip-xvx-cz-preview-media](https://dash.cloudflare.com/?to=/:account/r2/default/buckets/andytrip-xvx-cz-preview-media)   |
-| KV `SESSION`                                            | [KV namespaces](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)                                              |
-| Durable Object `EmDashRoom`                             | [Durable Objects](https://dash.cloudflare.com/?to=/:account/workers/durable-objects)                                          |
-| GitHub Actions `deploy.yml`                             | [deploy runs](https://github.com/ruzickap/andytrip.xvx.cz/actions/workflows/deploy.yml)                                       |
+| Object                                            | Link                                                                                                                          |
+|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| Worker `andytrip-xvx-cz-preview` (logs, settings) | [andytrip-xvx-cz-preview](https://dash.cloudflare.com/?to=/:account/workers/services/view/andytrip-xvx-cz-preview/production) |
+| D1 `andytrip-xvx-cz-preview`                      | [D1 databases](https://dash.cloudflare.com/?to=/:account/workers/d1)                                                          |
+| R2 `andytrip-xvx-cz-preview-media`                | [andytrip-xvx-cz-preview-media](https://dash.cloudflare.com/?to=/:account/r2/default/buckets/andytrip-xvx-cz-preview-media)   |
+| KV `SESSION`                                      | [KV namespaces](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)                                              |
+| Durable Object `EmDashRoom`                       | [Durable Objects](https://dash.cloudflare.com/?to=/:account/workers/durable-objects)                                          |
+| GitHub Actions `deploy.yml`                       | [deploy runs](https://github.com/ruzickap/andytrip.xvx.cz/actions/workflows/deploy.yml)                                       |
 
 - Deploys normally run from GitHub Actions: a pull request updates the
   preview, a merge to `main` updates production. Database migrations run
