@@ -21,11 +21,15 @@ export default defineConfig(({ mode }) => {
 			// },
 			domains: isPreview ? [] : ["andytrip.xvx.cz"],
 			workersDev: isPreview,
-			triggers: [
-				triggers.scheduled({
-					schedule: "* * * * *",
-				}),
-			],
+			// Hourly, not per minute: scheduled publishing is unused; cleanup and backups only need the
+			// top of the hour. None for the preview - it is replaced with a copy of production each deploy.
+			triggers: isPreview
+				? []
+				: [
+						triggers.scheduled({
+							schedule: "0 * * * *",
+						}),
+					],
 			env: {
 				DB: bindings.d1({
 					name,
