@@ -98,12 +98,6 @@
 - Agent skills for EmDash are in `.agents/skills/` (`building-emdash-site`,
   `creating-plugins`, `emdash-cli`). Docs MCP:
   `https://docs.emdashcms.com/mcp`.
-- Forms (`@emdash-cms/plugin-forms`): every published form gets Turnstile
-  spam protection, chosen per form in the admin. New forms default to the
-  honeypot (the plugin ignores `defaultSpamProtection`), which lets scripted
-  spam through, and each submission costs several D1 writes of the Free
-  plan's daily 100,000. There is no email provider, so notification emails
-  are not sent - check Forms > Submissions.
 
 ## Shared Files Are Synced - Edit Them Upstream
 
