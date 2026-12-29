@@ -108,7 +108,7 @@ flowchart TB
     r2[("R2 andytrip-xvx-cz-media<br/>photos, uploads")]
     kv[("KV SESSION<br/>login sessions")]
     room["Durable Object EmDashRoom<br/>co-editing"]
-    cron["Cron * * * * *<br/>scheduled publishing"]
+    cron["Cron 0 * * * *<br/>cleanup, backups, scheduled publishing"]
   end
 
   visitor -- "HTTPS, custom domain" --> worker
@@ -157,7 +157,6 @@ flowchart TB
     r2[("R2 andytrip-xvx-cz-preview-media<br/>copy of production media")]
     kv[("KV SESSION<br/>login sessions")]
     room["Durable Object EmDashRoom<br/>co-editing"]
-    cron["Cron * * * * *<br/>scheduled publishing"]
   end
 
   prodData[("Production D1 andytrip-xvx-cz<br/>R2 andytrip-xvx-cz-media")]
@@ -165,7 +164,6 @@ flowchart TB
   editor -- "test a pull request" --> worker
   ci -- "cf deploy + emdash migrate" --> worker
   prodData -. "mise run copy-prod-to-preview<br/>(read-only copy on every deploy)" .-> d1 & r2
-  cron --> worker
   worker --- d1 & r2 & kv & room
 
   classDef user fill:#2da44e,stroke:#1a7f37,color:#fff
@@ -180,7 +178,7 @@ flowchart TB
   class worker app
   class d1,r2,kv data
   class prodData prodSource
-  class room,cron extra
+  class room extra
 
   style prev fill:#fef3c7,stroke:#fbad41,color:#000
 ```
@@ -189,7 +187,7 @@ Open in the Cloudflare dashboard (diagrams on GitHub are not clickable):
 
 | Object                                                  | Link                                                                                                                          |
 |---------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Worker `andytrip-xvx-cz-preview` (logs, settings, cron) | [andytrip-xvx-cz-preview](https://dash.cloudflare.com/?to=/:account/workers/services/view/andytrip-xvx-cz-preview/production) |
+| Worker `andytrip-xvx-cz-preview` (logs, settings)       | [andytrip-xvx-cz-preview](https://dash.cloudflare.com/?to=/:account/workers/services/view/andytrip-xvx-cz-preview/production) |
 | D1 `andytrip-xvx-cz-preview`                            | [D1 databases](https://dash.cloudflare.com/?to=/:account/workers/d1)                                                          |
 | R2 `andytrip-xvx-cz-preview-media`                      | [andytrip-xvx-cz-preview-media](https://dash.cloudflare.com/?to=/:account/r2/default/buckets/andytrip-xvx-cz-preview-media)   |
 | KV `SESSION`                                            | [KV namespaces](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)                                              |
