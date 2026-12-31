@@ -17,6 +17,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/react": "^7.1.10",
+    "@chiji1108/emdash-plugin-cloudflare-analytics": "^0.7.0",
     "@emdash-cms/cloudflare": "^1.8.0",
     "@emdash-cms/plugin-embeds": "^0.1.63",
     "astro": "^7.5.0",

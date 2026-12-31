@@ -78,6 +78,15 @@
 
 - Don't use Bun: the `cf` CLI cannot load `cloudflare.config.ts` on Bun.
 
+- Plugin settings live in D1, not in git: enter the `cloudflare-analytics`
+  values (account ID, `CLOUDFLARE_WEB_ANALYTICS_SITE_TAG`,
+  `CLOUDFLARE_WEB_ANALYTICS_API_TOKEN`) in the admin, read them with
+  `fnox get <KEY>`. They and the Web Analytics beacon (auto-injected by
+  Cloudflare on `andytrip.xvx.cz` only, not on the preview) come from
+  `opentofu/cloudflare-github` in `my-git-projects`. Secret settings are
+  encrypted with the production key, so on the preview copy they can't be
+  decrypted.
+
 ## EmDash Rules
 
 - All content pages must be server-rendered (`output: "server"`). No
