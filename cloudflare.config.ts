@@ -21,8 +21,9 @@ export default defineConfig(({ mode }) => {
 			// },
 			domains: isPreview ? [] : ["andytrip.xvx.cz"],
 			workersDev: isPreview,
-			// Workers Logs (Free plan: 500 MB of log ingestion a day, kept 7 days)
-			observability: { enabled: true },
+			// Workers Logs (Free plan: 500 MB of log ingestion a day, kept 7 days). Query strings are
+			// dropped: EmDash puts secrets in parameters Cloudflare doesn't redact (`_preview`, `code`, `invite`)
+			observability: { enabled: true, redactQueryString: true },
 			// Hourly, not per minute: scheduled publishing is unused; cleanup and backups only need the
 			// top of the hour. None for the preview - it is replaced with a copy of production each deploy.
 			triggers: isPreview
