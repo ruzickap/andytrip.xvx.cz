@@ -52,7 +52,9 @@ function d1Uuid(name: string): string | undefined {
 	)?.uuid;
 }
 
-const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV'`;
+// Analytics tables (cookieless-analytics `ca_*`) stay out: copying them on every preview deploy would
+// spend the account's daily D1 rows written (Free: 100,000) - the preview keeps its own, created on first use
+const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV' AND tbl_name NOT LIKE 'ca\\_%' ESCAPE '\\'`;
 const FTS = `SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL%'`;
 
 /** Regular tables: no internal, FTS or FTS shadow tables (those come with their FTS table). */
@@ -159,7 +161,7 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 	const ddl = query<SchemaObject>(
 		srcD1,
 		`SELECT name, type, sql FROM sqlite_master
-		 WHERE sql IS NOT NULL AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
+		 WHERE sql IS NOT NULL AND ${SKIP} AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
 	);
 	const dataFile = join(tmp, "data.sql");
 	wrangler(

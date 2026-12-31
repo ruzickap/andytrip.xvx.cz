@@ -54,7 +54,9 @@
 
 - Longer mise tasks live in `scripts/`; `mise.toml` only calls them. mise
   runs them from the repository root.
-  - `test.sh` (`mise run test`, job `test` in `deploy.yml`) runs the build
+  - `test.sh` (`mise run test`, job `test` in `deploy.yml`) checks the
+    Worker bundle size (`cf deploy --prebuilt --dry-run`, at most 3000 KiB
+    gzip), then runs the build
     with `astro preview` on a throwaway local D1 (`PERSIST_STATE_DIR`, read
     by `astro.config.mjs`) seeded from `seed/seed.json`, then
     `smoke-test.sh`. It needs no Cloudflare credentials, so it is the only
@@ -89,11 +91,12 @@
 
 - `@infinitnet/cookieless-analytics` (plugin plus its integration, after
   `emdash()`) counts visits itself: a first-party script and collect path,
-  data in the `ca_*` tables of the same D1 (so the preview copy gets them
-  too). It needs the `*/15` cron for its background tasks; keep its
+  data in the `ca_*` tables of the same D1. `copy-prod-to-preview` skips
+  them (they would spend the account's daily D1 rows written); the preview
+  keeps its own. It needs the `*/15` cron for its background tasks; keep its
   `capacityProfile` setting on `small` (Workers Free write guard). It adds
-  ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit - check the
-  deploy's `gzip` size before adding more dependencies.
+  ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit -
+  `scripts/test.sh` fails above 3000 KiB gzip.
 
 ## EmDash Rules
 
