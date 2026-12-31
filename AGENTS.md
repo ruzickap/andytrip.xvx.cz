@@ -96,9 +96,12 @@
     no WAF, so the public collect path there could spend the account's
     daily D1 rows written. `copy-prod-to-preview` skips `ca_*` tables and
     deletes the plugin's daily salts from the copy.
-  - Keep the `*/15` cron (its background tasks), its `capacityProfile`
-    setting on `small` (Workers Free write guard) and the WAF rate limit
-    rule on `POST /_/e` (`opentofu/cloudflare-github` in `my-git-projects`).
+  - Keep the `*/15` cron (its background tasks) and the WAF rate limit
+    rule on its ingest paths (`opentofu/cloudflare-github` in
+    `my-git-projects`). Its settings `capacityProfile = small` (Workers
+    Free write guard) and `logErrorPages = false` (writes outside the guard
+    and the WAF rule) were written to production D1 before the first
+    deploy - keep them.
   - It adds ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit -
     `scripts/test.sh` fails above 3000 KiB gzip.
 

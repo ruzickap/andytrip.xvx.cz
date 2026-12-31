@@ -55,6 +55,8 @@ pnpm exec emdash seed seed/seed.json --database "${DB}" --skip-media
 preview --background
 wait_ready
 # Slugs of the sample content in seed/seed.json - update them when the seed changes;
-# /_/e.js: cookieless-analytics page script (production build, default script settings)
+# /_/e.js: cookieless-analytics page script (production builds only, default script settings)
+SCRIPT_PATH=()
+[[ "${MODE:-production}" == "preview" ]] || SCRIPT_PATH=(/_/e.js)
 scripts/smoke-test.sh "http://localhost:${PORT}" \
-  /posts/notes-on-simplicity /pages/about /category/development /tag/webdev /_/e.js
+  /posts/notes-on-simplicity /pages/about /category/development /tag/webdev "${SCRIPT_PATH[@]}"
