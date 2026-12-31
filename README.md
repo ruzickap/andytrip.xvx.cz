@@ -104,11 +104,11 @@ flowchart TB
 
   subgraph prod["Cloudflare - https://andytrip.xvx.cz"]
     worker["Worker andytrip-xvx-cz<br/>EmDash (Astro, server-rendered)<br/>admin: /_emdash/admin"]
-    d1[("D1 andytrip-xvx-cz<br/>posts, pages, users, settings")]
+    d1[("D1 andytrip-xvx-cz<br/>posts, pages, users, settings, analytics")]
     r2[("R2 andytrip-xvx-cz-media<br/>photos, uploads")]
     kv[("KV SESSION<br/>login sessions")]
     room["Durable Object EmDashRoom<br/>co-editing"]
-    cron["Cron 0 * * * *<br/>cleanup, backups, scheduled publishing"]
+    cron["Cron */15 * * * *<br/>cleanup, backups, scheduled publishing,<br/>analytics summaries"]
   end
 
   visitor -- "HTTPS, custom domain" --> worker

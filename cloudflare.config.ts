@@ -24,13 +24,14 @@ export default defineConfig(({ mode }) => {
 			// Workers Logs (Free plan: 500 MB of log ingestion a day, kept 7 days). Query strings are
 			// dropped: EmDash puts secrets in parameters Cloudflare doesn't redact (`_preview`, `code`, `invite`)
 			observability: { enabled: true, redactQueryString: true },
-			// Hourly, not per minute: scheduled publishing is unused; cleanup and backups only need the
-			// top of the hour. None for the preview - it is replaced with a copy of production each deploy.
+			// Every 15 minutes, not per minute: cookieless-analytics background tasks (daily summaries,
+			// salt rotation, retention) take turns and need at least this; hourly is too slow for them.
+			// None for the preview - it is replaced with a copy of production each deploy.
 			triggers: isPreview
 				? []
 				: [
 						triggers.scheduled({
-							schedule: "0 * * * *",
+							schedule: "*/15 * * * *",
 						}),
 					],
 			env: {

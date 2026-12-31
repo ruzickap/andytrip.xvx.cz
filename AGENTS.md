@@ -87,6 +87,14 @@
   encrypted with the production key, so on the preview copy they can't be
   decrypted.
 
+- `@infinitnet/cookieless-analytics` (plugin plus its integration, after
+  `emdash()`) counts visits itself: a first-party script and collect path,
+  data in the `ca_*` tables of the same D1 (so the preview copy gets them
+  too). It needs the `*/15` cron for its background tasks; keep its
+  `capacityProfile` setting on `small` (Workers Free write guard). It adds
+  ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit - check the
+  deploy's `gzip` size before adding more dependencies.
+
 ## EmDash Rules
 
 - All content pages must be server-rendered (`output: "server"`). No
