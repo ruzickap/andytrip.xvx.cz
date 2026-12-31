@@ -6,6 +6,9 @@ ps = { type = "aws-ps", profile = "my-aws", region = "eu-central-1" }
 [secrets]
 CLOUDFLARE_ACCOUNT_ID = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/CLOUDFLARE_ACCOUNT_ID", env = false, if_missing = "error" }
 CLOUDFLARE_API_TOKEN = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/CLOUDFLARE_API_TOKEN", env = false, if_missing = "error" }
+# cloudflare-analytics plugin settings entered in the admin, created by opentofu/cloudflare-github
+CLOUDFLARE_WEB_ANALYTICS_API_TOKEN = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/CLOUDFLARE_WEB_ANALYTICS_API_TOKEN", env = false, if_missing = "error" }
+CLOUDFLARE_WEB_ANALYTICS_SITE_TAG = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/CLOUDFLARE_WEB_ANALYTICS_SITE_TAG", env = false, if_missing = "error" }
 # Local `mise run dev` uses the preview key - local data is throwaway like the preview
 EMDASH_ENCRYPTION_KEY_PREVIEW = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_PREVIEW", env = false, if_missing = "error" }
 EMDASH_ENCRYPTION_KEY_PROD = { provider = "ps", value = "/github/ruzickap/andytrip.xvx.cz/actions-secrets/EMDASH_ENCRYPTION_KEY_PROD", env = false, if_missing = "error" }
