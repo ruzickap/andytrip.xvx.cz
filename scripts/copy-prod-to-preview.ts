@@ -52,7 +52,9 @@ function d1Uuid(name: string): string | undefined {
 	)?.uuid;
 }
 
-const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV'`;
+// Analytics tables (cookieless-analytics `ca_*`) stay out: the preview doesn't run that plugin, and
+// copying them on every preview deploy would spend the account's daily D1 rows written (Free: 100,000)
+const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV' AND tbl_name NOT LIKE 'ca\\_%' ESCAPE '\\'`;
 const FTS = `SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL%'`;
 
 /** Regular tables: no internal, FTS or FTS shadow tables (those come with their FTS table). */
@@ -159,13 +161,8 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 	const ddl = query<SchemaObject>(
 		srcD1,
 		`SELECT name, type, sql FROM sqlite_master
-		 WHERE sql IS NOT NULL AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
+		 WHERE sql IS NOT NULL AND ${SKIP} AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
 	);
-	// Analytics tables (cookieless-analytics `ca_*`) are copied empty: their rows would spend the
-	// account's daily D1 rows written (Free: 100,000) on every preview deploy, but the tables must exist
-	// because the copied `options` hold the plugin's schema version (it then won't create them)
-	const isAnalytics = (table: string) => table.startsWith("ca_");
-	const analyticsTables = source.names.filter(isAnalytics);
 	const dataFile = join(tmp, "data.sql");
 	wrangler(
 		"d1",
@@ -174,26 +171,9 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 		"--remote",
 		"--output",
 		dataFile,
-		...source.names.filter((t) => !isAnalytics(t)).map((t) => `--table=${t}`),
+		...source.names.map((t) => `--table=${t}`),
 	);
-	const schemaFile = join(tmp, "analytics-schema.sql");
-	// Without --table the export would take every table
-	if (analyticsTables.length > 0) {
-		wrangler(
-			"d1",
-			"export",
-			SRC,
-			"--remote",
-			"--no-data",
-			"--output",
-			schemaFile,
-			...analyticsTables.map((t) => `--table=${t}`),
-		);
-	}
-	const data = [
-		...readFileSync(dataFile, "utf8").split("\n"),
-		...(analyticsTables.length > 0 ? readFileSync(schemaFile, "utf8").split("\n") : []),
-	];
+	const data = readFileSync(dataFile, "utf8").split("\n");
 	const tableOf = (line: string) => /^INSERT INTO "([^"]+)"/.exec(line)?.[1] ?? "";
 	// shortcut: D1 rejects statements of 100,000 bytes or more and the export writes a row per INSERT -
 	// such a row stops the copy before the preview is touched; insert those rows with bound parameters if it happens
@@ -235,6 +215,8 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 		...data
 			.filter((line) => line.startsWith("INSERT INTO "))
 			.sort((a, b) => (insertRank.get(tableOf(a)) ?? 0) - (insertRank.get(tableOf(b)) ?? 0)),
+		// cookieless-analytics daily visitor salts must not outlive production's cleanup (2 days) in the copy
+		"DELETE FROM options WHERE name LIKE 'plugin:cookieless-analytics:salt:%';",
 		...ftsTables.map((o) => `${o.sql};`),
 		...ftsInserts,
 		...ddl.filter((o) => o.type === "index" || o.type === "view").map((o) => `${o.sql};`),

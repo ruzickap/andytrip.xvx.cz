@@ -25,8 +25,6 @@ check /rss.xml 200
 check "/search?q=test" 200
 check /_emdash/admin 302
 check /this-page-does-not-exist 404
-# cookieless-analytics page script, served by its Astro integration
-check /_/e.js 200
 for P in "$@"; do
   check "${P}" 200
 done

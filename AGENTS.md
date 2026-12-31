@@ -90,15 +90,17 @@
   decrypted.
 
 - `@infinitnet/cookieless-analytics` (plugin plus its integration, after
-  `emdash()`) counts visits itself: a first-party script and collect path,
-  data in the `ca_*` tables of the same D1. `copy-prod-to-preview` copies
-  them empty (structure only): their rows would spend the account's daily
-  D1 rows written, but the tables must exist because the copied `options`
-  hold the plugin's schema version. It needs the `*/15` cron for its
-  background tasks; keep its
-  `capacityProfile` setting on `small` (Workers Free write guard). It adds
-  ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit -
-  `scripts/test.sh` fails above 3000 KiB gzip.
+  `emdash()`) counts visits itself: a first-party script, `POST /_/e`, data
+  in the `ca_*` tables of the same D1.
+  - Production only (`MODE=preview` builds leave it out): `workers.dev` has
+    no WAF, so the public collect path there could spend the account's
+    daily D1 rows written. `copy-prod-to-preview` skips `ca_*` tables and
+    deletes the plugin's daily salts from the copy.
+  - Keep the `*/15` cron (its background tasks), its `capacityProfile`
+    setting on `small` (Workers Free write guard) and the WAF rate limit
+    rule on `POST /_/e` (`opentofu/cloudflare-github` in `my-git-projects`).
+  - It adds ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit -
+    `scripts/test.sh` fails above 3000 KiB gzip.
 
 ## EmDash Rules
 

@@ -9,6 +9,10 @@ import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 import { Features } from "lightningcss";
 
+// cookieless-analytics only in production: its public collect path has no WAF rate limit on the preview's workers.dev
+// and would spend the account's daily D1 rows written (MODE is set by deploy.yml and `mise run build`)
+const analytics = process.env.MODE !== "preview";
+
 export default defineConfig({
 	output: "server",
 	// scripts/test.sh runs on a throwaway local D1/R2, apart from `mise run dev` (.cloudflare/state)
@@ -40,10 +44,10 @@ export default defineConfig({
 			// Free plan 10 ms CPU limit kills migrations run by the Worker and leaves the lock held,
 			// so deployed Workers only check; `mise run migrate` applies them after `cf deploy`
 			migrations: { runtime: "check", dev: "auto" },
-			plugins: [embedsPlugin(), cloudflareAnalytics, cookielessAnalytics()],
+			plugins: [embedsPlugin(), cloudflareAnalytics, ...(analytics ? [cookielessAnalytics()] : [])],
 		}),
 		// Must come after emdash(): serves the cookieless-analytics page script and its collect path
-		cookielessAnalyticsIntegration(),
+		...(analytics ? [cookielessAnalyticsIntegration()] : []),
 	],
 	fonts: [
 		{
