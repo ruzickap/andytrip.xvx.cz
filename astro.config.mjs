@@ -10,8 +10,12 @@ import emdash from "emdash/astro";
 import { Features } from "lightningcss";
 
 // cookieless-analytics only in production: its public collect path has no WAF rate limit on the preview's workers.dev
-// and would spend the account's daily D1 rows written (MODE is set by deploy.yml and `mise run build`)
-const analytics = process.env.MODE !== "preview";
+// and would spend the account's daily D1 rows written (`--mode` as `astro build` gets it, else MODE from deploy.yml)
+const mode =
+	process.argv.find((arg, i, all) => all[i - 1] === "--mode") ??
+	process.argv.find((arg) => arg.startsWith("--mode="))?.slice("--mode=".length) ??
+	process.env.MODE;
+const analytics = mode !== "preview";
 
 export default defineConfig({
 	output: "server",
