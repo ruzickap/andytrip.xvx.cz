@@ -91,9 +91,11 @@
 
 - `@infinitnet/cookieless-analytics` (plugin plus its integration, after
   `emdash()`) counts visits itself: a first-party script and collect path,
-  data in the `ca_*` tables of the same D1. `copy-prod-to-preview` skips
-  them (they would spend the account's daily D1 rows written); the preview
-  keeps its own. It needs the `*/15` cron for its background tasks; keep its
+  data in the `ca_*` tables of the same D1. `copy-prod-to-preview` copies
+  them empty (structure only): their rows would spend the account's daily
+  D1 rows written, but the tables must exist because the copied `options`
+  hold the plugin's schema version. It needs the `*/15` cron for its
+  background tasks; keep its
   `capacityProfile` setting on `small` (Workers Free write guard). It adds
   ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit -
   `scripts/test.sh` fails above 3000 KiB gzip.

@@ -29,9 +29,13 @@ fi
 trap cleanup EXIT
 
 # Workers Free rejects a Worker over 3 MiB gzip at upload; Renovate pull requests get no deploy, so check it here
-GZIP_KIB=$(pnpm exec cf deploy --prebuilt --dry-run --mode "${MODE:-production}" 2>&1 |
-  sed -nE 's/.*gzip: ([0-9]+)(\.[0-9]+)? KiB.*/\1/p') || true
-if [[ -z "${GZIP_KIB}" || "${GZIP_KIB}" -gt "${MAX_GZIP_KIB}" ]]; then
+if ! DRY_RUN=$(pnpm exec cf deploy --prebuilt --dry-run --mode "${MODE:-production}" 2>&1); then
+  echo "${DRY_RUN}" >&2
+  echo "FAIL cf deploy --dry-run" >&2
+  exit 1
+fi
+GZIP_KIB=$(sed -nE 's/.*gzip: ([0-9.]+) KiB.*/\1/p' <<< "${DRY_RUN}")
+if [[ -z "${GZIP_KIB}" ]] || awk -v SIZE="${GZIP_KIB}" -v MAX="${MAX_GZIP_KIB}" 'BEGIN { exit !(SIZE > MAX) }'; then
   echo "FAIL Worker bundle ${GZIP_KIB:-unknown} KiB gzip, limit ${MAX_GZIP_KIB} KiB (Workers Free: 3 MiB)" >&2
   exit 1
 fi
