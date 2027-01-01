@@ -54,7 +54,9 @@
 
 - Longer mise tasks live in `scripts/`; `mise.toml` only calls them. mise
   runs them from the repository root.
-  - `test.sh` (`mise run test`, job `test` in `deploy.yml`) runs the build
+  - `test.sh` (`mise run test`, job `test` in `deploy.yml`) checks the
+    Worker bundle size (`cf deploy --prebuilt --dry-run`, at most 3000 KiB
+    gzip), then runs the build
     with `astro preview` on a throwaway local D1 (`PERSIST_STATE_DIR`, read
     by `astro.config.mjs`) seeded from `seed/seed.json`, then
     `smoke-test.sh`. It needs no Cloudflare credentials, so it is the only
@@ -86,6 +88,22 @@
   `opentofu/cloudflare-github` in `my-git-projects`. Secret settings are
   encrypted with the production key, so on the preview copy they can't be
   decrypted.
+
+- `@infinitnet/cookieless-analytics` (plugin plus its integration, after
+  `emdash()`) counts visits itself: a first-party script, `POST /_/e`, data
+  in the `ca_*` tables of the same D1.
+  - Production only (`MODE=preview` builds leave it out): `workers.dev` has
+    no WAF, so the public collect path there could spend the account's
+    daily D1 rows written. `copy-prod-to-preview` skips `ca_*` tables and
+    deletes the plugin's daily salts from the copy.
+  - Keep the `*/15` cron (its background tasks) and the WAF rate limit
+    rule on its ingest paths (`opentofu/cloudflare-github` in
+    `my-git-projects`). Its settings `capacityProfile = small` (Workers
+    Free write guard) and `logErrorPages = false` (writes outside the guard
+    and the WAF rule) were written to production D1 before the first
+    deploy - keep them.
+  - It adds ~0.4 MiB gzip, so the Worker is close to the 3 MiB Free limit -
+    `scripts/test.sh` fails above 3000 KiB gzip.
 
 ## EmDash Rules
 

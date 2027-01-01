@@ -52,7 +52,9 @@ function d1Uuid(name: string): string | undefined {
 	)?.uuid;
 }
 
-const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV'`;
+// Analytics tables (cookieless-analytics `ca_*`) stay out: the preview doesn't run that plugin, and
+// copying them on every preview deploy would spend the account's daily D1 rows written (Free: 100,000)
+const SKIP = `name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> '_cf_KV' AND tbl_name NOT LIKE 'ca\\_%' ESCAPE '\\'`;
 const FTS = `SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL%'`;
 
 /** Regular tables: no internal, FTS or FTS shadow tables (those come with their FTS table). */
@@ -159,7 +161,7 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 	const ddl = query<SchemaObject>(
 		srcD1,
 		`SELECT name, type, sql FROM sqlite_master
-		 WHERE sql IS NOT NULL AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
+		 WHERE sql IS NOT NULL AND ${SKIP} AND (type IN ('index', 'view', 'trigger') OR sql LIKE 'CREATE VIRTUAL%')`,
 	);
 	const dataFile = join(tmp, "data.sql");
 	wrangler(
@@ -213,6 +215,8 @@ function copyDatabase(srcD1: string, dstD1: string): void {
 		...data
 			.filter((line) => line.startsWith("INSERT INTO "))
 			.sort((a, b) => (insertRank.get(tableOf(a)) ?? 0) - (insertRank.get(tableOf(b)) ?? 0)),
+		// cookieless-analytics daily visitor salts must not outlive production's cleanup (2 days) in the copy
+		"DELETE FROM options WHERE name LIKE 'plugin:cookieless-analytics:salt:%';",
 		...ftsTables.map((o) => `${o.sql};`),
 		...ftsInserts,
 		...ddl.filter((o) => o.type === "index" || o.type === "view").map((o) => `${o.sql};`),
