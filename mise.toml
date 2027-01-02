@@ -1,5 +1,5 @@
 [tools]
-fnox = "1.54.0"
+fnox = "1.58.0"
 node = "26.15.1"
 # Keep in sync with "packageManager" in package.json
 pnpm = "12.31.0"
